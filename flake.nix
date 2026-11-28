@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       forSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
@@ -34,27 +34,38 @@
         }
       );
 
-      checks = forSystems (
+      devShells = forSystems (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          testPython = pkgs.python312.withPackages (
-            pythonPackages: [ pythonPackages.pytest ] ++ import ./api/python-packages.nix pythonPackages
+          ffmpeg = self.packages.${system}.media-ffmpeg;
+          python = pkgs.python312.override {
+            packageOverrides = _: previousPackages: {
+              curl-cffi = previousPackages.curl-cffi.overridePythonAttrs { doCheck = false; };
+            };
+          };
+          testPython = python.withPackages (
+            pythonPackages:
+            with pythonPackages;
+            [
+              pytest
+              hypothesis
+              elevenlabs
+            ]
+            ++ self.lib.testPythonPackages pythonPackages
           );
         in
-        import ./media-generation/__tests__/checks.nix { inherit pkgs; }
-        // {
-          agent-api-contract =
-            pkgs.runCommand "agent-api-contract"
-              {
-                nativeBuildInputs = [ pkgs.git ];
-              }
-              ''
-                export PYTHONDONTWRITEBYTECODE=1
-                cd ${./api}
-                ${testPython}/bin/python3 -m pytest -q -p no:cacheprovider __tests__
-                touch "$out"
-              '';
+        {
+          test = pkgs.mkShell {
+            packages = [
+              testPython
+              pkgs.git
+              ffmpeg
+            ]
+            ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps;
+            MEDIA_MOVIE_FFMPEG = "${ffmpeg}/bin/ffmpeg";
+            MEDIA_MOVIE_FFPROBE = "${ffmpeg}/bin/ffprobe";
+          };
         }
       );
     };
