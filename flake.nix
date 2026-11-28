@@ -14,8 +14,8 @@
     {
       lib.testPythonPackages =
         pythonPackages:
-        import ./api/python-packages.nix pythonPackages
-        ++ import ./media-generation/image-python-packages.nix pythonPackages;
+        import ./media-generation/image-python-packages.nix pythonPackages
+        ++ import ./api/python-packages.nix pythonPackages;
 
       packages = forSystems (
         system:

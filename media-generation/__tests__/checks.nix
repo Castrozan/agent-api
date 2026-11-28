@@ -60,9 +60,11 @@ in
       __tests__/unit/test_speech_discovery.py \
       __tests__/unit/test_speech_usage.py \
       __tests__/unit/test_speech_service.py \
+      __tests__/unit/test_elevenlabs_alignment.py \
       __tests__/integration/test_elevenlabs_adapter.py \
       __tests__/integration/test_elevenlabs_voice_catalog.py \
-      __tests__/integration/test_elevenlabs_usage.py
+      __tests__/integration/test_elevenlabs_usage.py \
+      __tests__/integration/test_speech_regional_accent.py
     touch "$out"
   '';
 }
