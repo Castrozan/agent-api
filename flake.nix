@@ -44,12 +44,17 @@
         in
         import ./media-generation/__tests__/checks.nix { inherit pkgs; }
         // {
-          agent-api-contract = pkgs.runCommand "agent-api-contract" { } ''
-            export PYTHONDONTWRITEBYTECODE=1
-            cd ${./api}
-            ${testPython}/bin/python3 -m pytest -q -p no:cacheprovider __tests__
-            touch "$out"
-          '';
+          agent-api-contract =
+            pkgs.runCommand "agent-api-contract"
+              {
+                nativeBuildInputs = [ pkgs.git ];
+              }
+              ''
+                export PYTHONDONTWRITEBYTECODE=1
+                cd ${./api}
+                ${testPython}/bin/python3 -m pytest -q -p no:cacheprovider __tests__
+                touch "$out"
+              '';
         }
       );
     };
