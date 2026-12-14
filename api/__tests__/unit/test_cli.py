@@ -23,6 +23,10 @@ def test_cli_reports_invalid_json_and_missing_operations(tmp_path, capsys):
         == 1
     )
     assert json.loads(capsys.readouterr().err)["error"] == "invalid_json"
+    assert main(["--state-directory", str(state), "run", "web.extract"]) == 1
+    assert json.loads(capsys.readouterr().err.splitlines()[-1]) == {
+        "error": "invalid_input"
+    }
     assert main(["--state-directory", str(state), "operation", str(uuid.uuid4())]) == 1
     assert json.loads(capsys.readouterr().err)["error"] == "operation_not_found"
 

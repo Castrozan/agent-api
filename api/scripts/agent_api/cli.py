@@ -61,8 +61,8 @@ def build_parser():
         help="Execute one capability; inspect failed jobs before selecting another UUID.",
     )
     run.add_argument("capability")
-    inputs = run.add_mutually_exclusive_group(required=True)
-    inputs.add_argument("--input")
+    inputs = run.add_mutually_exclusive_group()
+    inputs.add_argument("--input", default="{}")
     inputs.add_argument("--input-file", type=Path)
     run.add_argument("--operation-id")
     run.add_argument("--timeout-seconds", type=int, default=180)
