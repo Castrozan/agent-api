@@ -4,6 +4,7 @@ from agent_api.catalogs.cloud import cloud_capabilities
 from agent_api.catalogs.compute import compute_capabilities
 from agent_api.catalogs.local import local_capabilities
 from agent_api.catalogs.media import media_capabilities
+from agent_api.catalogs.models import model_capabilities
 from agent_api.contract import CapabilityError
 
 PROVIDERS = {
@@ -33,6 +34,10 @@ PROVIDERS = {
         "execution": "local_and_cloud",
         "documentation": "media-image providers; media-speech providers; media-movie schema",
     },
+    "model-sheet": {
+        "execution": "local",
+        "documentation": "model-sheet --map",
+    },
     "firecrawl": {
         "execution": "cloud",
         "documentation": "https://docs.firecrawl.dev/",
@@ -53,6 +58,7 @@ def capabilities(query="", provider=None):
     entries = (
         local_capabilities()
         + media_capabilities()
+        + model_capabilities()
         + cloud_capabilities()
         + compute_capabilities()
     )

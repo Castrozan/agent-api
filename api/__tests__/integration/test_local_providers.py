@@ -6,6 +6,7 @@ import pytest
 
 from agent_api.contract import CapabilityError, OperationRequest
 from agent_api.providers.media import MediaProvider
+from agent_api.providers.model_sheet import ModelSheetProvider
 from agent_api.providers.processing import ProcessingProvider
 from agent_api.service import CapabilityService
 
@@ -26,6 +27,26 @@ def test_real_worker_probes_audio_and_replays_without_reprocessing(tmp_path):
     assert result["status"] == "succeeded"
     assert result["result"]["output"]["streams"][0]["sample_rate"] == "16000"
     assert result == service.run(operation_id, request)
+
+
+def test_model_map_returns_the_model_sheet_rows_or_reports_it_missing(
+    tmp_path, monkeypatch
+):
+    rows = {"rows": [{"model": "Fable", "effort": "low", "cost per task": 3.1}]}
+    model_sheet = tmp_path / "model-sheet"
+    model_sheet.write_text(
+        f'#!/bin/sh\n[ "$*" = "--map --json" ] && echo \'{json.dumps(rows)}\'\n'
+    )
+    model_sheet.chmod(0o755)
+    monkeypatch.setenv("AGENT_API_MODEL_SHEET", str(model_sheet))
+    service = CapabilityService(tmp_path / "state")
+    result = service.run(str(uuid.uuid4()), OperationRequest("model.map", {}, 30))
+    assert result["status"] == "succeeded"
+    assert result["result"]["output"] == rows
+
+    monkeypatch.setenv("AGENT_API_MODEL_SHEET", str(tmp_path / "absent"))
+    with pytest.raises(CapabilityError, match="model_sheet_unavailable"):
+        ModelSheetProvider().preflight(OperationRequest("model.map", {}, 30))
 
 
 def test_media_adapter_records_child_identity_before_failure(tmp_path, monkeypatch):

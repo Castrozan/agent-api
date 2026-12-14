@@ -3,6 +3,7 @@ from agent_api.providers.compute import ComputeProvider
 from agent_api.providers.downloading import DownloadProvider
 from agent_api.providers.firecrawl import FirecrawlProvider
 from agent_api.providers.media import MediaProvider
+from agent_api.providers.model_sheet import ModelSheetProvider
 from agent_api.providers.processing import ProcessingProvider
 from agent_api.providers.web import WebProvider
 
@@ -14,6 +15,7 @@ PROVIDER_TYPES = {
     "whisper-cpp": ProcessingProvider,
     "pandoc": ProcessingProvider,
     "media": MediaProvider,
+    "model-sheet": ModelSheetProvider,
     "firecrawl": FirecrawlProvider,
     "systemd": ComputeProvider,
 }

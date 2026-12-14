@@ -19,6 +19,8 @@ agent-api direct compute.placement local
 
 Discovery returns compact descriptions; inspect returns the selected input schema. Neither executes providers or creates
 operation state. `media.providers` reads existing media model catalogs, and `movie.schema` reads the scene contract.
+`model.map` reads every declared model at each effort with its intelligence, output speed and cost per task from the
+`model-sheet` command on `PATH`.
 Image, speech, movie and native video operations call the existing public CLIs with the gateway's UUID as their child
 operation ID. Existing direct consumers keep their interfaces and state.
 
