@@ -30,7 +30,7 @@
           media-movie = pkgs.callPackage ./media-generation/movie-package.nix { };
           media-speech = pkgs.callPackage ./media-generation/speech-package.nix { };
           media-video = pkgs.callPackage ./media-generation/video-package.nix { };
-          media-ffmpeg = pkgs.callPackage ./media-generation/video-ffmpeg-package.nix { };
+          media-ffmpeg = pkgs.ffmpeg;
         }
       );
 
