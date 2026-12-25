@@ -51,6 +51,13 @@ def media_capabilities():
             object_schema({"request": {"type": "object"}}, ["request"]),
         ),
         capability(
+            "film.guide",
+            "film",
+            "Make a great film, promo, launch video, showreel or animated explainer from code: "
+            "pick a style and get its guide and commands; without a style, list the styles.",
+            object_schema({"style": {"enum": ["story", "motion"]}}, []),
+        ),
+        capability(
             "media.providers",
             "media",
             "Read models and controls for an existing media API without generating anything.",

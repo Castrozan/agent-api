@@ -26,6 +26,7 @@
           default = agent-api;
           agent-api = pkgs.callPackage ./api/package.nix { };
           agent-api-job = pkgs.callPackage ./api/job-package.nix { };
+          media-film = pkgs.callPackage ./film/package.nix { };
           media-image = pkgs.callPackage ./media-generation/image-package.nix { };
           media-movie = pkgs.callPackage ./media-generation/movie-package.nix { };
           media-speech = pkgs.callPackage ./media-generation/speech-package.nix { };

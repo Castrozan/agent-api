@@ -34,6 +34,10 @@ PROVIDERS = {
         "execution": "local_and_cloud",
         "documentation": "media-image providers; media-speech providers; media-movie schema",
     },
+    "film": {
+        "execution": "local",
+        "documentation": "media-film --help",
+    },
     "model-sheet": {
         "execution": "local",
         "documentation": "model-sheet --map",

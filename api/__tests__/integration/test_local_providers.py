@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 from agent_api.contract import CapabilityError, OperationRequest
+from agent_api.providers.film import FilmProvider
 from agent_api.providers.media import MediaProvider
 from agent_api.providers.model_sheet import ModelSheetProvider
 from agent_api.providers.processing import ProcessingProvider
@@ -47,6 +48,23 @@ def test_model_map_returns_the_model_sheet_rows_or_reports_it_missing(
     monkeypatch.setenv("AGENT_API_MODEL_SHEET", str(tmp_path / "absent"))
     with pytest.raises(CapabilityError, match="model_sheet_unavailable"):
         ModelSheetProvider().preflight(OperationRequest("model.map", {}, 30))
+
+
+def test_film_guide_passes_the_style_and_reports_a_missing_tool(tmp_path, monkeypatch):
+    media_film = tmp_path / "media-film"
+    media_film.write_text(
+        '#!/bin/sh\n[ "$*" = "guide --style story" ] && echo \'{"style":"story"}\'\n'
+    )
+    media_film.chmod(0o755)
+    monkeypatch.setenv("AGENT_API_MEDIA_FILM", str(media_film))
+    service = CapabilityService(tmp_path / "state")
+    request = OperationRequest("film.guide", {"style": "story"}, 30)
+    result = service.run(str(uuid.uuid4()), request)
+    assert result["status"] == "succeeded"
+    assert result["result"]["output"] == {"style": "story"}
+    monkeypatch.setenv("AGENT_API_MEDIA_FILM", str(tmp_path / "absent"))
+    with pytest.raises(CapabilityError, match="media_film_unavailable"):
+        FilmProvider().preflight(request)
 
 
 def test_media_adapter_records_child_identity_before_failure(tmp_path, monkeypatch):

@@ -9,12 +9,14 @@ let
   movie = import (mediaDirectory + /movie-package.nix) { inherit pkgs; };
   speech = import (mediaDirectory + /speech-package.nix) { inherit pkgs; };
   video = import (mediaDirectory + /video-package.nix) { inherit pkgs; };
+  film = import ../film/package.nix { inherit pkgs; };
   job = import ./job-package.nix { inherit pkgs; };
   runtime = pkgs.lib.makeBinPath [
     job
     pkgs.ffmpeg
     pkgs.whisper-cpp
     pkgs.pandoc
+    film
     image
     movie
     speech

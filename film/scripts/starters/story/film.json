@@ -1,0 +1,11 @@
+{
+  "rate": 24,
+  "voice": "af_heart",
+  "finish": "vignette=angle=0.42,noise=alls=3:allf=t",
+  "shots": [["01_arrival", 0, 96], ["02_stage", 0, 72]],
+  "hits": [["02_stage", 24]],
+  "lines": [
+    { "scene": "01_arrival", "frame": 20, "text": "Every film starts with someone small." },
+    { "scene": "02_stage", "frame": 30, "text": "Then it gets to the point." }
+  ]
+}

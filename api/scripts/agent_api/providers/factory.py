@@ -1,6 +1,7 @@
 from agent_api.contract import CapabilityError
 from agent_api.providers.compute import ComputeProvider
 from agent_api.providers.downloading import DownloadProvider
+from agent_api.providers.film import FilmProvider
 from agent_api.providers.firecrawl import FirecrawlProvider
 from agent_api.providers.media import MediaProvider
 from agent_api.providers.model_sheet import ModelSheetProvider
@@ -16,6 +17,7 @@ PROVIDER_TYPES = {
     "pandoc": ProcessingProvider,
     "media": MediaProvider,
     "model-sheet": ModelSheetProvider,
+    "film": FilmProvider,
     "firecrawl": FirecrawlProvider,
     "systemd": ComputeProvider,
 }
