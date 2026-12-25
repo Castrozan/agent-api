@@ -53,7 +53,7 @@ def test_model_map_returns_the_model_sheet_rows_or_reports_it_missing(
 def test_film_guide_passes_the_style_and_reports_a_missing_tool(tmp_path, monkeypatch):
     media_film = tmp_path / "media-film"
     media_film.write_text(
-        '#!/bin/sh\n[ "$*" = "guide --style story" ] && echo \'{"style":"story"}\'\n'
+        '#!/bin/sh\n[ "$*" = "guide --json story" ] && echo \'{"style":"story"}\'\n'
     )
     media_film.chmod(0o755)
     monkeypatch.setenv("AGENT_API_MEDIA_FILM", str(media_film))

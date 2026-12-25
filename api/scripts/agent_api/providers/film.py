@@ -11,7 +11,7 @@ class FilmProvider:
             raise CapabilityError("media_film_unavailable")
 
     def execute(self, request, directory, operation_id):
-        command = [tool("media-film"), "guide"]
+        command = [tool("media-film"), "guide", "--json"]
         if "style" in request.input:
-            command += ["--style", request.input["style"]]
+            command.append(request.input["style"])
         return json.loads(run_tool(command, directory, request.timeout_seconds))

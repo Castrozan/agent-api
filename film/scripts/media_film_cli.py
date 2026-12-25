@@ -87,7 +87,8 @@ def parse_arguments():
     commands = parser.add_subparsers(required=True)
 
     guide = commands.add_parser("guide", help="how to make a great film in one style")
-    guide.add_argument("--style", choices=STYLES)
+    guide.add_argument("style", nargs="?", choices=STYLES)
+    guide.add_argument("--json", action="store_true")
     guide.set_defaults(action=show_guide)
 
     new = commands.add_parser("new", help="copy a starter film into a new directory")

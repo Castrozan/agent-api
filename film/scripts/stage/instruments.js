@@ -165,6 +165,35 @@ export function sweep(mixer, time, seconds, options = {}) {
   source.start(time);
 }
 
+export function stream(mixer, time, seconds, options = {}) {
+  const { context } = mixer;
+  const {
+    filter = "bandpass",
+    frequency = 900,
+    resonance = 0.7,
+    fade = 0.08,
+    seed = 71,
+    ...route
+  } = options;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context, seconds, seed);
+  const shaping = context.createBiquadFilter();
+  shaping.type = filter;
+  shaping.frequency.value = frequency;
+  shaping.Q.value = resonance;
+  const envelope = context.createGain();
+  const edge = Math.min(fade, seconds / 2);
+  envelope.gain.setValueAtTime(0, time);
+  envelope.gain.linearRampToValueAtTime(1, time + edge);
+  envelope.gain.setValueAtTime(1, time + seconds - edge);
+  envelope.gain.linearRampToValueAtTime(0, time + seconds);
+  source
+    .connect(shaping)
+    .connect(envelope)
+    .connect(mixer.output({ level: 0.3, wet: 0.1, ...route }));
+  source.start(time);
+}
+
 export function metal(mixer, time, options = {}) {
   const { context } = mixer;
   const {

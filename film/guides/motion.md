@@ -19,7 +19,8 @@ closed-form motion, or compute a simulation into arrays before returning.
 List every hard cut in `film.cuts`: averaging stops at a listed cut, while an unlisted one leaves a ghost of both
 shots. List in `film.hits` only impacts that must be heard. Create scenes, lights and materials in the setup, because
 allocating inside the frame function exhausts the GPU. Colors above 1 glow. Helpers are exported by `media-film/kit`,
-`media-film/mixer` and `media-film/instruments`.
+`media-film/mixer` and `media-film/instruments`, with every instrument also taking `level`, `pan`, `wet` and `duck`.
+Use `stream` for a steady pour, wind or hum, and `sweep` only for a rise or fall.
 
 ### Inspection
 
