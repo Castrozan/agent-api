@@ -15,6 +15,9 @@ def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new("night")
+    scene.world.use_nodes = True
+    sky = scene.world.node_tree.nodes["Background"]
+    sky.inputs["Color"].default_value = (0.0015, 0.0025, 0.007, 1)
     return scene
 
 

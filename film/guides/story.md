@@ -20,6 +20,8 @@ inside a waiting call. Only one renderer fits on a small card: stop the others f
 changed. The defaults are 16 samples at 75 percent size, then denoised and enlarged; raise the samples only when still
 surfaces shimmer between neighbouring frames.
 
+The first drawing on a Mac stays silent for several minutes while the system compiles shaders; never stop it then.
+
 ### Scenes
 
 Each file in `scenes/` builds its own world and ends with `deliver(scene)`. `kit.py` holds materials, lights, the camera
