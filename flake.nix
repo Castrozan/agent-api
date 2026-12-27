@@ -34,40 +34,5 @@
           media-ffmpeg = pkgs.ffmpeg;
         }
       );
-
-      devShells = forSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-          ffmpeg = self.packages.${system}.media-ffmpeg;
-          python = pkgs.python312.override {
-            packageOverrides = _: previousPackages: {
-              curl-cffi = previousPackages.curl-cffi.overridePythonAttrs { doCheck = false; };
-            };
-          };
-          testPython = python.withPackages (
-            pythonPackages:
-            with pythonPackages;
-            [
-              pytest
-              hypothesis
-              elevenlabs
-            ]
-            ++ self.lib.testPythonPackages pythonPackages
-          );
-        in
-        {
-          test = pkgs.mkShell {
-            packages = [
-              testPython
-              pkgs.git
-              ffmpeg
-            ]
-            ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.procps;
-            MEDIA_MOVIE_FFMPEG = "${ffmpeg}/bin/ffmpeg";
-            MEDIA_MOVIE_FFPROBE = "${ffmpeg}/bin/ffprobe";
-          };
-        }
-      );
     };
 }
