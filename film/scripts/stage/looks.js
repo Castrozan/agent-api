@@ -57,9 +57,9 @@ void main() {
   float chromaWeight = 0.0;
   for (int index = -4; index <= 4; index += 1) {
     float offset = float(index);
-    vec3 near = toYiq * source(base + vec2(offset * 0.85 * pixel.x, 0.0));
+    vec3 near = toYiq * source(base + vec2(offset * 0.7 * pixel.x, 0.0));
     luma += near.x * exp(-offset * offset * 0.42);
-    vec3 far = toYiq * source(base + vec2((offset * 4.6 - 5.0) * pixel.x, 0.0));
+    vec3 far = toYiq * source(base + vec2((offset * 3.8 - 3.4) * pixel.x, 0.0));
     broad += far.x;
     float share = exp(-offset * offset * 0.09);
     chroma += far.yz * share;
@@ -142,12 +142,12 @@ void main() {
   for (int index = 0; index < 5; index += 1) {
     float number = float(index);
     float epoch = floor(exposure / (5.0 + number * 4.0));
-    float present = step(0.52, hash(vec2(number * 7.0, epoch)));
+    float present = step(0.64, hash(vec2(number * 7.0, epoch)));
     float across = hash(vec2(number, epoch + 9.0)) + (smoothNoise(vec2(exposure * 0.7, number)) - 0.5) * 0.006;
     float wide = (0.35 + 0.9 * hash(vec2(epoch, number + 4.0))) * pixel.x;
     float line = exp(-pow((position01.x - across) / wide, 2.0));
     float broken = smoothstep(0.25, 0.5, smoothNoise(vec2(position01.y * 6.0, exposure * 0.5 + number * 9.0)));
-    light += line * present * broken * (number < 2.0 ? -0.35 : 0.32) * wear;
+    light += line * present * broken * (number < 2.0 ? -0.2 : 0.2) * wear;
   }
   for (int index = 0; index < 7; index += 1) {
     float number = float(index);
