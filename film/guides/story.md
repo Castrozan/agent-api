@@ -29,6 +29,21 @@ with focus, lettering and the walking dot. Key every movement to a frame. Move t
 focus to the subject, and land each cut where the eye already is. Check continuity at each cut: position, direction,
 light and props must agree.
 
+### Weather, cloth and steam
+
+- `cloth.py`: `cloth(name, width, height, at, surface, frames)` hangs a simulated sheet, `wind(keys)` blows it toward +Y,
+  and `settle()` bakes it once every sheet and wind exists. Start shots with cloth at frame 49 and simulate from frame 1,
+  so it hangs naturally before the first picture. Strength 200 to 400 is a breeze; 5000 to 12000 is a gust.
+- `steam.py`: `steam(name, at, width, height, frames)` rises from `at`. Start it a few centimetres above the food, or it
+  greys dark things standing in it.
+- `rain.py`: `rain(name, low, high, frames)` fills a box with falling drops; keep the box clear of roofed places.
+  `ripples(surface, frames)` adds drop rings to a wet material. `splashes(name, low, high, frames)`
+  scatters bursts where it lands. Rain shows only when a light stands behind or beside it.
+- `wear.py`: `aged(surface, amount)` stains a clean material and dirties its corners; critics read clean surfaces as toys.
+  `handheld((view, aim), frames, rate)` gives the camera a hand's sway.
+- Keep gust, light and rain numbers in one data file that both the scenes and `score.py` import, and take each effect's
+  timing, size and loudness from it.
+
 ### Sound
 
 A promotional film needs a voice, music and effects. Time each spoken line inside its shot and leave air after it. Music
