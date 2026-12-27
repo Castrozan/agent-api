@@ -60,6 +60,16 @@ function interleave(buffer, film) {
   return interleaved;
 }
 
+function reportSoundProgress(context) {
+  const seconds = Math.floor(context.length / context.sampleRate);
+  for (let second = 1; second < seconds; second += 1) {
+    context.suspend(second).then(() => {
+      context.resume();
+      return send("/progress", "");
+    });
+  }
+}
+
 async function renderScore(film) {
   const { score } = await import("/project/score.js");
   const context = new OfflineAudioContext(
@@ -68,6 +78,7 @@ async function renderScore(film) {
     sampleRate,
   );
   await score(context, film);
+  reportSoundProgress(context);
   await send("/score", interleave(await context.startRendering(), film));
 }
 
