@@ -5,6 +5,7 @@ import {
   finishFragmentShader,
   fullScreenVertexShader,
 } from "./shaders.js";
+import { lookDefaults, lookShaders } from "./looks.js";
 
 const defaultFinish = {
   exposure: 1,
@@ -69,6 +70,50 @@ function createBloom(renderer, averageTarget, width, height) {
   };
 }
 
+function createLookPass(renderer, picture, width, height) {
+  const planes = {};
+  const clearOverlay = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  clearOverlay.needsUpdate = true;
+  const createPlane = (name) =>
+    fullScreenPlane(
+      new THREE.ShaderMaterial({
+        uniforms: {
+          picture: { value: picture },
+          overlay: { value: clearOverlay },
+          size: { value: new THREE.Vector2(width, height) },
+          frameSeed: { value: 0 },
+          time: { value: 0 },
+          ...Object.fromEntries(
+            Object.entries(lookDefaults[name]).map(([key, value]) => [
+              key,
+              { value: Array.isArray(value) ? new THREE.Vector2(...value) : value },
+            ]),
+          ),
+        },
+        vertexShader: fullScreenVertexShader,
+        fragmentShader: lookShaders[name],
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+  return (look, time, frame) => {
+    if (!lookShaders[look.name]) throw new Error(`There is no look named ${look.name}`);
+    planes[look.name] ??= createPlane(look.name);
+    const { uniforms } = planes[look.name].material;
+    for (const [key, value] of Object.entries({ ...lookDefaults[look.name], ...look })) {
+      if (key === "name" || key === "overlay") continue;
+      if (Array.isArray(value)) uniforms[key].value.set(...value);
+      else uniforms[key].value = value;
+    }
+    uniforms.overlay.value = look.overlay ?? clearOverlay;
+    uniforms.time.value = time;
+    uniforms.frameSeed.value = frame % 997;
+    renderer.setRenderTarget(null);
+    renderer.clear();
+    renderer.render(planes[look.name], flatCamera);
+  };
+}
+
 export function createFinish(renderer, averageTarget, width, height) {
   const applyBloom = createBloom(renderer, averageTarget, width, height);
   const uniforms = {
@@ -90,15 +135,22 @@ export function createFinish(renderer, averageTarget, width, height) {
       depthWrite: false,
     }),
   );
+  const pictureTarget = new THREE.WebGLRenderTarget(width, height, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  });
+  const applyLook = createLookPass(renderer, pictureTarget.texture, width, height);
   return (film, frame) => {
+    const look = film.look?.(frame / film.fps);
     const finish = { ...defaultFinish, ...film.finish?.(frame / film.fps) };
     applyBloom(finish);
     for (const name of ["exposure", "aberration", "vignette", "grain", "flash"])
       uniforms[name].value = finish[name];
     uniforms.flashColor.value.set(finish.flashColor).convertLinearToSRGB();
     uniforms.frameSeed.value = frame % 997;
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(look ? pictureTarget : null);
     renderer.clear();
     renderer.render(plane, flatCamera);
+    if (look) applyLook(look, frame / film.fps, frame);
   };
 }

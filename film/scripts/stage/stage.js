@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { createAverage, createFinish } from "./finish.js";
 import { renderThroughLens } from "./lens.js";
-import { lensPoint, sampleTime } from "./sampling.js";
+import { lensPoint, sampleTime, scatterPoint } from "./sampling.js";
 
 function createRenderer(width, height) {
   const canvas = document.createElement("canvas");
@@ -30,6 +30,10 @@ function createShot(renderer, sampleTarget, width, height) {
     height,
     aspect: width / height,
     lens: { x: 0, y: 0 },
+    frameTime: 0,
+    sample: 0,
+    sampleCount: 1,
+    scatter: (dimension) => scatterPoint(shot.sample, shot.sampleCount, dimension),
     background(color) {
       renderer.setRenderTarget(sampleTarget);
       renderer.setClearColor(color, 1);
@@ -86,7 +90,10 @@ export function createStage(film, width, height) {
 
   function drawFrame(draw, frame, sampleCount) {
     average.begin(sampleCount);
+    shot.frameTime = frame / film.fps;
+    shot.sampleCount = sampleCount;
     for (let sample = 0; sample < sampleCount; sample += 1) {
+      shot.sample = sample;
       shot.lens = sampleCount === 1 ? { x: 0, y: 0 } : lensPoint(sample);
       shot.background(0x000000);
       draw(sampleTime(film, frame, sample, sampleCount), shot);

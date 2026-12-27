@@ -18,6 +18,14 @@ export function lensPoint(sample) {
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }
 
+export function scatterPoint(sample, sampleCount, dimension) {
+  if (sampleCount === 1) return [0.5, 0.5];
+  const strides = [1, 7, 11, 13, 17, 19, 23, 29];
+  const shuffled = (sample * strides[dimension % strides.length] + dimension * 3) % sampleCount;
+  const mirrored = (sample * strides[(dimension + 3) % strides.length] + dimension) % sampleCount;
+  return [(shuffled + 0.5) / sampleCount, radicalInverse(mirrored + 1, 2 + (dimension % 2))];
+}
+
 function shotAround(film, moment) {
   const boundaries = [0, ...(film.cuts ?? []), film.duration];
   return {

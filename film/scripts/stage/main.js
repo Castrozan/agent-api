@@ -97,12 +97,12 @@ async function requestFrames(plan) {
   return response.json();
 }
 
-async function drawFrames(createFilm, stage, frames, samples) {
+async function drawFrames(createFilm, stage, frames, samplesAt) {
   if (frames.length === 0) return;
   const draw = await createFilm(stage.shot);
   let sending = Promise.resolve();
   for (const frame of frames) {
-    const pixels = stage.drawFrame(draw, frame, samples);
+    const pixels = stage.drawFrame(draw, frame, samplesAt(frame));
     await sending;
     sending = send("/frame", pixels);
   }
@@ -119,9 +119,13 @@ async function run() {
     ...plan,
     graphicsName: stage.graphicsName,
   });
-  if (request.score) await renderScore(film);
-  const samples = request.samples ?? film.samples ?? 32;
-  await drawFrames(createFilm, stage, frames, samples);
+  const sound = request.score ? renderScore(film) : undefined;
+  const samplesAt = (frame) =>
+    request.samples ??
+    (typeof film.samples === "function" ? film.samples(frame / film.fps) : film.samples) ??
+    32;
+  await drawFrames(createFilm, stage, frames, samplesAt);
+  await sound;
   await send("/finished", "");
 }
 

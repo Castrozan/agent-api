@@ -128,7 +128,7 @@ def render_film(options):
     with tempfile.TemporaryDirectory(prefix="media-film-") as directory:
         score_path = Path(directory) / "score.f32"
         picture = Path(directory) / "picture.mp4"
-        request = {"scale": options.scale, "samples": options.samples, "score": True}
+        request = {"scale": options.scale, "samples": options.samples, "score": not options.silent}
         session = StageSession(
             options.project,
             request,
@@ -137,8 +137,13 @@ def render_film(options):
             score_path,
         )
         plan = play(session)
-        seconds = session.received / plan["fps"]
-        join_picture_and_score(picture, score_path, options.out, options.start, seconds)
+        if options.silent:
+            shutil.move(picture, options.out)
+        else:
+            seconds = session.received / plan["fps"]
+            join_picture_and_score(
+                picture, score_path, options.out, options.start, seconds
+            )
     complete = session.received == plan["totalFrames"]
     if complete:
         options.out.with_suffix(".json").write_text(json.dumps(plan, indent=2))

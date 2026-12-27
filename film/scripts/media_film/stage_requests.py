@@ -8,6 +8,9 @@ PAGE = """<!doctype html><meta charset="utf-8">
 "three":"/three/build/three.module.js",
 "three/addons/":"/three/examples/jsm/",
 "media-film/kit":"/stage/kit.js",
+"media-film/operator":"/stage/operator.js","media-film/looks":"/stage/looks.js",
+"media-film/modelling":"/stage/modelling.js","media-film/lights":"/stage/lights.js",
+"media-film/stamp":"/stage/stamp.js",
 "media-film/mixer":"/stage/mixer.js",
 "media-film/instruments":"/stage/instruments.js"}}</script>
 <script type="module" src="/stage/main.js"></script>"""

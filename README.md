@@ -23,8 +23,9 @@ operation state. `media.providers` reads existing media model catalogs, and `mov
 `model-sheet` command on `PATH`.
 
 `film.guide` is the entry point for making a film from code. Without a style it lists them: `story` draws places and
-characters with Blender, `motion` draws type and shapes with three.js. With a style it returns the full guide and the
-`media-film` commands that draw, score, cut and check the film.
+characters with Blender, `motion` draws type and shapes with three.js, `camcorder` draws scenes as hand-held tape or
+hand-cranked film with three.js. With a style it returns the full guide and the `media-film` commands that draw, score,
+cut and check the film.
 Image, speech, movie and native video operations call the existing public CLIs with the gateway's UUID as their child
 operation ID. Existing direct consumers keep their interfaces and state.
 

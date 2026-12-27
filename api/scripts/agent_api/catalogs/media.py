@@ -55,7 +55,7 @@ def media_capabilities():
             "film",
             "Make a great film, promo, launch video, showreel or animated explainer from code: "
             "pick a style and get its guide and commands; without a style, list the styles.",
-            object_schema({"style": {"enum": ["story", "motion"]}}, []),
+            object_schema({"style": {"enum": ["story", "motion", "camcorder"]}}, []),
         ),
         capability(
             "media.providers",

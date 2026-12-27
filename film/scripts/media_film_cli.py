@@ -120,6 +120,7 @@ def parse_arguments():
     render = commands.add_parser("render", help="motion: render the film with its sound")
     add_drawing_options(render, scale=1, samples=None)
     add_range_options(render)
+    render.add_argument("--silent", action="store_true", help="picture only")
     render.set_defaults(action=render_film)
 
     rescore = commands.add_parser(

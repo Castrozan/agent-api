@@ -5,6 +5,7 @@ from pathlib import Path
 GUIDE_DIRECTORY = Path(__file__).resolve().parent.parent.parent / "guides"
 STAGE_DIRECTORY = Path(__file__).resolve().parent.parent / "stage"
 HELPER_MODULES = ("kit", "mixer", "instruments")
+CAMCORDER_MODULES = ("operator", "looks", "stamp", "lights", "modelling")
 EXPORTED_HELPER = re.compile(
     r"^export (?:(?:async )?function (\w+)(\([\s\S]*?\)) \{$|const (\w+) = (\([^)]*\)) =>)"
     r"(?:(?:(?!export ).*\n)*?  const (\{[^}]*\}) = options;)?",
@@ -13,6 +14,7 @@ EXPORTED_HELPER = re.compile(
 STYLES = {
     "story": "Places, characters and real light: path-traced 3D drawn by Blender.",
     "motion": "Type, shapes, diagrams and fast loops: three.js drawn by the browser.",
+    "camcorder": "Places and objects as if really filmed: hand-held tape or hand-cranked film.",
 }
 
 
@@ -31,9 +33,9 @@ def helper_signatures(module):
         yield signature
 
 
-def helper_reference():
+def helper_reference(modules):
     lines = ["### Helper signatures", ""]
-    for module in HELPER_MODULES:
+    for module in modules:
         lines += [f"`media-film/{module}`:", "", "```text"]
         lines += [*helper_signatures(module), "```", ""]
     return "\n".join(lines)
@@ -41,8 +43,11 @@ def helper_reference():
 
 def guide_text(style):
     pages = [(GUIDE_DIRECTORY / f"{style}.md").read_text()]
+    if style == "camcorder":
+        pages.append((GUIDE_DIRECTORY / "motion.md").read_text())
+        pages.append(helper_reference(HELPER_MODULES + CAMCORDER_MODULES))
     if style == "motion":
-        pages.append(helper_reference())
+        pages.append(helper_reference(HELPER_MODULES))
     pages.append((GUIDE_DIRECTORY / "craft.md").read_text())
     return "\n".join(pages)
 
