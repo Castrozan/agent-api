@@ -100,8 +100,13 @@ async function requestFrames(plan) {
 async function drawFrames(createFilm, stage, frames, samples) {
   if (frames.length === 0) return;
   const draw = await createFilm(stage.shot);
-  for (const frame of frames)
-    await send("/frame", stage.drawFrame(draw, frame, samples));
+  let sending = Promise.resolve();
+  for (const frame of frames) {
+    const pixels = stage.drawFrame(draw, frame, samples);
+    await sending;
+    sending = send("/frame", pixels);
+  }
+  await sending;
 }
 
 async function run() {

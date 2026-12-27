@@ -1,5 +1,6 @@
 import json
 import os
+import queue
 import subprocess
 import sys
 import tempfile
@@ -12,10 +13,40 @@ from media_film.stage_requests import request_handler
 
 STAGE_DIRECTORY = Path(__file__).resolve().parent.parent / "stage"
 STALL_SECONDS = 180
+FRAMES_AWAITING_ENCODER = 12
 
 
 class StageError(Exception):
     pass
+
+
+class FrameWriter:
+    def __init__(self, encoder, report_failure):
+        self.encoder = encoder
+        self.report_failure = report_failure
+        self.frames = queue.Queue(FRAMES_AWAITING_ENCODER)
+        self.thread = threading.Thread(target=self.write_frames, daemon=True)
+        self.thread.start()
+
+    def write_frames(self):
+        writable = True
+        while (frame := self.frames.get()) is not None:
+            if not writable:
+                continue
+            try:
+                self.encoder.stdin.write(frame)
+            except OSError:
+                writable = False
+                self.report_failure("ffmpeg stopped accepting frames")
+
+    def close(self):
+        self.frames.put(None)
+        self.thread.join()
+        try:
+            self.encoder.stdin.close()
+        except OSError:
+            pass
+        return self.encoder.wait()
 
 
 class StageSession:
@@ -67,7 +98,7 @@ class StageSession:
         frames = self.choose_frames(self.plan)
         self.expected = len(frames)
         if frames:
-            self.sink = self.open_sink(self.plan)
+            self.sink = FrameWriter(self.open_sink(self.plan), self.fail)
         print(f"{self.plan['graphicsName']}: {len(frames)} frames", file=sys.stderr)
         return json.dumps(frames).encode()
 
@@ -75,7 +106,7 @@ class StageSession:
         self.score_path.write_bytes(body)
 
     def receive_frame(self, body):
-        self.sink.stdin.write(body)
+        self.sink.frames.put(body)
         self.received += 1
         if self.received % 60 == 0:
             print(f"{self.received}/{self.expected} frames", file=sys.stderr)
@@ -126,8 +157,7 @@ def wait_for_end(session, chrome):
 def close_sink(session):
     if session.sink is None:
         return
-    session.sink.stdin.close()
-    if session.sink.wait() != 0:
+    if session.sink.close() != 0:
         session.fail("ffmpeg could not encode the frames")
 
 

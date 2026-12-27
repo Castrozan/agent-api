@@ -65,7 +65,7 @@ def video_arguments(path):
         "-c:v",
         "libx264",
         "-preset",
-        "slow",
+        "veryfast",
         "-crf",
         "16",
         *COLOR_ARGUMENTS,

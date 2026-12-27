@@ -208,7 +208,7 @@ def cut_story(options):
         run_ffmpeg(
             *("-y", "-r", str(film["rate"]), "-f", "concat", "-safe", "0"),
             *("-i", str(listing), "-vf", ",".join([*looks, "format=yuv420p"])),
-            *("-r", str(film["rate"]), "-c:v", "libx264", "-preset", "slow"),
+            *("-r", str(film["rate"]), "-c:v", "libx264", "-preset", "veryfast"),
             *("-crf", "17", *COLOR_ARGUMENTS, str(picture)),
         )
         join_picture_and_score(picture, score, options.out, 0, plan["duration"])
