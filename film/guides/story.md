@@ -37,6 +37,7 @@ light and props must agree.
 - `steam.py`: `steam(name, at, width, height, frames)` rises from `at`. Start it a few centimetres above the food, or it
   greys dark things standing in it.
 - `rain.py`: `rain(name, low, high, frames)` fills a box with falling drops; keep the box clear of roofed places.
+  Pass the camera positions as `lens`, so no drop crosses the lens and whitens a frame.
   `ripples(surface, frames)` adds drop rings to a wet material. `splashes(name, low, high, frames)`
   scatters bursts where it lands. Rain shows only when a light stands behind or beside it.
 - `wear.py`: `aged(surface, amount)` stains a clean material and dirties its corners; critics read clean surfaces as toys.

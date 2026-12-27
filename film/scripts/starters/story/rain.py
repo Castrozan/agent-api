@@ -6,11 +6,17 @@ from kit import material, move
 from mathutils import Vector
 
 
-def drop_mesh(name, low, high, count, length, radius, heading, chance):
+def passes_lens(top, heading, lens, clearance):
+    return any((Vector(point) - top).cross(heading).length < clearance * heading.length for point in lens)
+
+
+def drop_mesh(name, low, high, count, length, radius, heading, chance, lens=(), clearance=0.0):
     vertices, faces = [], []
     for _ in range(count):
         top = Vector([chance.uniform(low[axis], high[axis]) for axis in range(3)])
         streak, wide = heading * length * chance.uniform(0.3, 1.8), radius * chance.choice((0.45, 0.6, 0.8, 1.1, 1.7))
+        if passes_lens(top, heading, lens, clearance):
+            continue
         first = len(vertices)
         ring = [Vector((math.cos(turn * math.pi / 2) * wide, math.sin(turn * math.pi / 2) * wide, 0)) for turn in range(4)]
         vertices += [top + side for side in ring] + [top + streak + side for side in ring]
@@ -27,10 +33,10 @@ def straight(thing):
                 key.interpolation = "LINEAR"
 
 
-def rain(name, low, high, frames, count=900, speed=7.5, length=0.03, radius=0.0014, slant=(0.0, 0.0), seed=3):
+def rain(name, low, high, frames, count=900, speed=7.5, length=0.03, radius=0.0014, slant=(0.0, 0.0), seed=3, lens=(), clearance=0.35):
     water = material(f"{name} water", (0.9, 0.95, 1.0), 0.02, Transmission_Weight=1.0, IOR=1.33, Emission_Color=(0.6, 0.75, 1, 1), Emission_Strength=0.35)
     heading = Vector((slant[0], slant[1], -1))
-    mesh = drop_mesh(name, low, high, count, length, radius, heading, random.Random(seed))
+    mesh = drop_mesh(name, low, high, count, length, radius, heading, random.Random(seed), lens, clearance)
     mesh.materials.append(water)
     root = bpy.data.objects.new(name, None)
     bpy.context.collection.objects.link(root)
