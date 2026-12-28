@@ -1,0 +1,1 @@
+{"does":"The agent API directs agents to the deeper tools and workspaces for big jobs, such as the film library, and where to start in them.","paths":["api/scripts/agent_api/toolbox.py","api/scripts/agent_api/catalogs/toolbox.py","api/scripts/agent_api/providers/toolbox.py"]}

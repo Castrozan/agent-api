@@ -6,7 +6,7 @@ def media_capabilities():
         capability(
             "image.generate",
             "media",
-            "Generate one PNG through the existing media-image API and retain its child receipt.",
+            "Generate one image as PNG through media-image, on the paid OpenAI account.",
             object_schema(
                 {
                     "provider": {"enum": ["openai"]},
@@ -23,7 +23,8 @@ def media_capabilities():
         capability(
             "speech.generate",
             "media",
-            "Generate local Kokoro or cloud ElevenLabs speech through media-speech.",
+            "Speak a voice line or narration: only text is needed for a free local Kokoro voice; ElevenLabs is the "
+            "paid cloud voice.",
             object_schema(
                 {
                     "provider": {"enum": ["kokoro", "elevenlabs"]},
@@ -33,7 +34,7 @@ def media_capabilities():
                     "language": {"enum": ["pt-br", "en-us"]},
                     "directions": text(1000),
                 },
-                ["provider", "text", "voice", "language"],
+                ["text"],
             ),
             "speech_provider",
         ),
@@ -54,7 +55,8 @@ def media_capabilities():
             "film.guide",
             "film",
             "Make a great film, promo, launch video, showreel or animated explainer from code: "
-            "pick a style and get its guide and commands; without a style, list the styles.",
+            "pick a style and get its guide and commands; without a style, list the styles. "
+            "For a full film, read toolbox.guide first.",
             object_schema({"style": {"enum": ["story", "motion", "camcorder"]}}, []),
         ),
         capability(

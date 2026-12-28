@@ -7,15 +7,19 @@ from agent_api.directives import DirectiveStore
 from agent_api.files import file_digest, input_file, write_json
 from agent_api.operations import OperationStore
 from agent_api.providers.factory import create_provider
+from agent_api.quick_defaults import complete_request, packaged_speech_model
 from agent_api.runtime import WorkerExecutor
 
 
 def fingerprint_inputs(request):
-    return {
+    fingerprints = {
         name: file_digest(input_file(request.input[name]))
         for name in ("path", "model_path")
         if name in request.input
     }
+    if request.capability == "audio.transcribe" and "model_path" not in request.input:
+        fingerprints["packaged_model"] = packaged_speech_model()
+    return fingerprints
 
 
 def execution_charge(request):
@@ -33,7 +37,7 @@ class CapabilityService:
 
     def run(self, operation_id, request):
         validate_input(request)
-        request = self.directed(request)
+        request = complete_request(self.directed(request))
         fingerprints = fingerprint_inputs(request)
         replay = self.replay(operation_id, request, fingerprints)
         if replay is not None:

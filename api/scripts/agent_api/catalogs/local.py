@@ -82,8 +82,21 @@ def local_capabilities():
         capability(
             "download.media",
             "yt-dlp",
-            "Download one video or audio URL; playlists and automatic retries are disabled.",
-            object_schema({"url": text(), "audio_only": {"type": "boolean"}}, ["url"]),
+            "Download one video or audio URL, up to 1080 pixels high unless max_height says otherwise; no playlists.",
+            object_schema(
+                {
+                    "url": text(),
+                    "audio_only": {"type": "boolean"},
+                    "max_height": {"type": "integer", "minimum": 144, "maximum": 4320, "default": 1080},
+                },
+                ["url"],
+            ),
+        ),
+        capability(
+            "download.subtitles",
+            "yt-dlp",
+            "Get the subtitles or automatic captions of one video URL as text and VTT, without the video.",
+            object_schema({"url": text(), "language": {**text(20), "default": "en"}}, ["url"]),
         ),
         capability(
             "media.probe",
@@ -100,10 +113,10 @@ def local_capabilities():
         capability(
             "audio.transcribe",
             "whisper-cpp",
-            "Transcribe local audio/video into JSON, text and SRT using supplied local weights.",
+            "Transcribe local audio/video into JSON, text and SRT; only path is needed.",
             object_schema(
                 {"path": text(), "model_path": text(), "language": text(20)},
-                ["path", "model_path"],
+                ["path"],
             ),
         ),
         capability(

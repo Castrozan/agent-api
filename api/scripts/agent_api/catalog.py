@@ -5,6 +5,7 @@ from agent_api.catalogs.compute import compute_capabilities
 from agent_api.catalogs.local import local_capabilities
 from agent_api.catalogs.media import media_capabilities
 from agent_api.catalogs.models import model_capabilities
+from agent_api.catalogs.toolbox import toolbox_capabilities
 from agent_api.contract import CapabilityError
 
 PROVIDERS = {
@@ -42,6 +43,10 @@ PROVIDERS = {
         "execution": "local",
         "documentation": "model-sheet --map",
     },
+    "toolbox": {
+        "execution": "local",
+        "documentation": "agent-api run toolbox.guide",
+    },
     "firecrawl": {
         "execution": "cloud",
         "documentation": "https://docs.firecrawl.dev/",
@@ -62,6 +67,7 @@ def capabilities(query="", provider=None):
     entries = (
         local_capabilities()
         + media_capabilities()
+        + toolbox_capabilities()
         + model_capabilities()
         + cloud_capabilities()
         + compute_capabilities()

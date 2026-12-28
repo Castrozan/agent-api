@@ -1,0 +1,1 @@
+{"does":"The agent API is the quick interface: a transcript needs only a file, a voice line only its text, a download or its subtitles only the address.","paths":["api/scripts/agent_api/quick_defaults.py","api/scripts/agent_api/catalogs/local.py","api/scripts/agent_api/catalogs/media.py","api/package.nix"]}

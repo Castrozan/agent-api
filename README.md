@@ -22,6 +22,11 @@ operation state. `media.providers` reads existing media model catalogs, and `mov
 `model.map` reads every declared model at each effort with its intelligence, output speed and cost per task from the
 `model-sheet` command on `PATH`.
 
+`toolbox.guide` leads from quick jobs to deep work. Without a name it lists the workspaces this machine's owner keeps for
+big jobs, each with its use, host, folder and first file; with a name it returns that first file, or names the host to
+read it on. The list is the JSON file named by `AGENT_API_TOOLBOX`, supplied by Nix through `toolboxFile`: an array of
+objects with `name`, `use`, `host`, `directory` and `start`.
+
 `film.guide` is the entry point for making a film from code. Without a style it lists them: `story` draws places and
 characters with Blender, `motion` draws type and shapes with three.js, `camcorder` draws scenes as hand-held tape or
 hand-cranked film with three.js. With a style it returns the full guide and the `media-film` commands that draw, score,
@@ -33,10 +38,15 @@ Local extraction uses Trafilatura, downloads use yt-dlp or HTTP, audio/video ins
 transcription uses whisper.cpp, and document conversion uses Pandoc. These local paths have no provider fee; hardware,
 network and electricity still cost resources. Trafilatura does not execute JavaScript. Pandoc's supported readers are
 listed in the capability schema; PDF conversion is not included. yt-dlp's site support changes upstream; some sites
-require authentication or a JavaScript runtime. This API does not import browser cookies or install model weights.
+require authentication or a JavaScript runtime. This API does not import browser cookies.
 
-For transcription, supply absolute `path` and `model_path` values and optionally `language`. An English-only `.en.`
-Whisper model requires `language: "en"`; other models can use `auto`. Output includes retained WAV, JSON, text and SRT.
+Quick jobs need one input. `speech.generate` takes `text` and speaks it with the free local Kokoro voice in `en-us`
+unless `provider`, `language` or `voice` says otherwise; ElevenLabs needs a `voice`. `download.media` takes `url` and
+joins the best picture up to `max_height`, 1080 by default, with the best sound. `download.subtitles` takes `url` and
+returns the captions as text and VTT, preferring written subtitles to automatic ones, in `language` or `en`.
+
+For transcription, supply an absolute `path` and optionally `language`. The package carries multilingual Whisper
+large-v3-turbo weights; `model_path` replaces them. An English-only `.en.` Whisper model requires `language: "en"`; other models can use `auto`. Output includes retained WAV, JSON, text and SRT.
 Input files must be owned regular files with canonical absolute paths, at most 512 MiB. Their checksums participate in
 operation identity, so replacing a file at the same path conflicts with successful replay.
 

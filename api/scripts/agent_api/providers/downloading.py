@@ -1,9 +1,17 @@
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError, validate_url
+from agent_api.providers.subtitles import choose_track, spoken_text
 
 
 def check_download_progress(progress):
     if progress.get("downloaded_bytes", 0) > MAXIMUM_ARTIFACT_BYTES:
         raise CapabilityError("artifact_too_large")
+
+
+def media_format(chosen):
+    if chosen.get("audio_only"):
+        return "bestaudio/best"
+    height = chosen.get("max_height", 1080)
+    return f"bv*[height<={height}]+ba/b[height<={height}]/b"
 
 
 def download_options(request, directory):
@@ -23,9 +31,9 @@ def download_options(request, directory):
         "concurrent_fragment_downloads": 1,
         "outtmpl": str(directory / "media.%(ext)s"),
         "progress_hooks": [check_download_progress],
-        "format": "bestaudio/best"
-        if request.input.get("audio_only")
-        else "best[height<=1080]/best",
+        "format": media_format(request.input),
+        "format_sort": ["res", "vcodec:h264", "acodec:aac"],
+        "merge_output_format": "mp4/mkv",
     }
 
 
@@ -58,6 +66,26 @@ def describe_download(info, request, directory):
     return result
 
 
+def download_subtitles(downloader, info, request, directory):
+    require_single_media(info)
+    track, automatic = choose_track(info, request.input.get("language", "en"))
+    downloader.params.update(
+        skip_download=True,
+        writesubtitles=not automatic,
+        writeautomaticsub=automatic,
+        subtitleslangs=[track],
+        subtitlesformat="vtt",
+    )
+    downloader.process_ie_result(info, download=True)
+    artifact = downloaded_artifact(directory)
+    return {
+        "language": track,
+        "automatic": automatic,
+        "text": spoken_text((directory / artifact).read_text()),
+        "artifact": artifact,
+    }
+
+
 class DownloadProvider:
     def preflight(self, request):
         validate_url(request.input["url"])
@@ -72,6 +100,8 @@ class DownloadProvider:
                     request.input["url"],
                     download=request.capability == "download.media",
                 )
+                if request.capability == "download.subtitles":
+                    return download_subtitles(downloader, info, request, directory)
                 return describe_download(info, request, directory)
         except DownloadError:
             raise CapabilityError("download_failed") from None

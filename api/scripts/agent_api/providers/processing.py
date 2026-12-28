@@ -4,6 +4,7 @@ import subprocess
 
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError
 from agent_api.files import input_file
+from agent_api.quick_defaults import packaged_speech_model
 
 
 def tool(name):
@@ -99,7 +100,11 @@ class ProcessingProvider:
         )
         if request.capability == "audio.extract":
             return {"artifact": audio_path.name, "sample_rate": 16000, "channels": 1}
-        model_path = str(input_file(request.input["model_path"]))
+        model_path = (
+            str(input_file(request.input["model_path"]))
+            if "model_path" in request.input
+            else packaged_speech_model()
+        )
         prefix = directory / "transcript"
         run_tool(
             [

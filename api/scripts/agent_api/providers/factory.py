@@ -6,6 +6,7 @@ from agent_api.providers.firecrawl import FirecrawlProvider
 from agent_api.providers.media import MediaProvider
 from agent_api.providers.model_sheet import ModelSheetProvider
 from agent_api.providers.processing import ProcessingProvider
+from agent_api.providers.toolbox import ToolboxProvider
 from agent_api.providers.web import WebProvider
 
 PROVIDER_TYPES = {
@@ -18,6 +19,7 @@ PROVIDER_TYPES = {
     "media": MediaProvider,
     "model-sheet": ModelSheetProvider,
     "film": FilmProvider,
+    "toolbox": ToolboxProvider,
     "firecrawl": FirecrawlProvider,
     "systemd": ComputeProvider,
 }

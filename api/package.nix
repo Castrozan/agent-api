@@ -1,6 +1,7 @@
 {
   pkgs,
   computeInventoryFile ? null,
+  toolboxFile ? null,
 }:
 let
   python = pkgs.python312.withPackages (import ./python-packages.nix);
@@ -11,6 +12,10 @@ let
   video = import (mediaDirectory + /video-package.nix) { inherit pkgs; };
   film = import ../film/package.nix { inherit pkgs; };
   job = import ./job-package.nix { inherit pkgs; };
+  speechModel = pkgs.fetchurl {
+    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin";
+    hash = "sha256-OUIhcJzVrR9AxG5gMcphvOiJMebgiMGIKUxtWlX/p+I=";
+  };
   runtime = pkgs.lib.makeBinPath [
     job
     pkgs.ffmpeg
@@ -25,10 +30,15 @@ let
   inventoryExport = pkgs.lib.optionalString (
     computeInventoryFile != null
   ) ''export AGENT_API_COMPUTE_INVENTORY="${computeInventoryFile}"'';
+  toolboxExport = pkgs.lib.optionalString (
+    toolboxFile != null
+  ) ''export AGENT_API_TOOLBOX="${toolboxFile}"'';
 in
 pkgs.writeShellScriptBin "agent-api" ''
   export PYTHONDONTWRITEBYTECODE=1
   export PATH="${runtime}:$PATH"
+  export AGENT_API_SPEECH_MODEL="${speechModel}"
   ${inventoryExport}
+  ${toolboxExport}
   exec ${python}/bin/python3 ${./scripts}/agent_api_cli.py "$@"
 ''
