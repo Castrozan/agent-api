@@ -114,7 +114,7 @@ class ProcessingProvider:
                 "--file",
                 str(audio_path),
                 "--threads",
-                "2",
+                str(max(2, os.cpu_count() // 2)),
                 "--language",
                 request.input.get("language", "auto"),
                 "--output-json",
