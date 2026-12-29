@@ -7,7 +7,7 @@ runs on demand on NixOS and Darwin; installation starts no daemon and adds no pe
 ```sh
 agent-api --help
 agent-api run audio.transcribe recording.mp4
-agent-api run speech.generate "The meeting starts at noon"
+agent-api run speech.generate "The meeting starts at noon" --provider kokoro
 agent-api run download.subtitles 'https://www.youtube.com/watch?v=VIDEO' --language pt
 agent-api run web.crawl --input-file crawl.json
 agent-api discover transcribe
@@ -47,8 +47,9 @@ listed in the capability schema; PDF conversion is not included. yt-dlp's site s
 require authentication or a JavaScript runtime. This API does not import browser cookies. A site that turns a download
 away gives `download_refused`; any other failure, a wrong address included, gives `download_failed`.
 
-Quick jobs need one input. `speech.generate` takes `text` and speaks it with the default provider and its configured voice in `en-us`
-unless `provider`, `language` or `voice` says otherwise; ElevenLabs needs a `voice`. `download.media` takes `url` and
+Quick jobs need one input, and speech also names its provider. `speech.generate` takes `text` and `provider`: `kokoro`
+for ordinary lines, `elevenlabs` for big work or when quality matters. It speaks `en-us` with the configured voice
+unless `language` or `voice` says otherwise; ElevenLabs needs a `voice`. `download.media` takes `url` and
 joins the best picture up to `max_height`, 1080 by default, with the best sound. `download.subtitles` takes `url` and
 returns the captions as text and VTT, preferring written subtitles to automatic ones, in `language` or `en`.
 
@@ -87,12 +88,14 @@ Adding a file adds a guide, and the help of every capability called `NAME.someth
 
 Tools and providers are settings, not code. `api/config/capabilities.json` lists every tool with its inputs, and
 `api/config/providers.json` maps each job to its providers: whether each is `paid`, whether the owner `approved` paying
-for it, its voices, and the `default` order used when a request names no provider. The help, the payment check and the
+for it, its voices, the `use` that help gives for it, and the `default` order used when a request names no provider. A job
+without a `default` requires a provider. The help, the payment check and the
 reported charge all read that mapping. `AGENT_API_PROVIDERS`, or `providersFile` in the Nix package, names an owner's
 file whose jobs override it:
 
 ```json
-{"speech.generate": {"default": ["elevenlabs"], "providers": {"elevenlabs": {"voices": {"en-us": "VOICE_ID"}}}}}
+{"audio.transcribe": {"default": ["whisper-cpp"]},
+ "speech.generate": {"providers": {"elevenlabs": {"voices": {"en-us": "VOICE_ID"}}}}}
 ```
 
 An unknown job, an unknown provider or a paid default without approval is refused. A paid provider that is not approved

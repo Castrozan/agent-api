@@ -107,14 +107,12 @@
           "approved": true
         },
         "gemini": {
-          "paid": false
+          "paid": false,
+          "use": "speaker labels, up to 15 minutes of audio"
         }
       }
     },
     "speech.generate": {
-      "default": [
-        "kokoro"
-      ],
       "language": "en-us",
       "providers": {
         "kokoro": {
@@ -122,11 +120,13 @@
           "voices": {
             "en-us": "af_heart",
             "pt-br": "pf_dora"
-          }
+          },
+          "use": "ordinary lines"
         },
         "elevenlabs": {
           "paid": true,
-          "approved": true
+          "approved": true,
+          "use": "big work or when quality matters, with a --voice"
         }
       }
     },

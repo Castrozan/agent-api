@@ -8,7 +8,7 @@ def positional_fields(entry):
     required = [
         name
         for name in entry["input_schema"]["required"]
-        if properties[name].get("type") != "object"
+        if name != "provider" and properties[name].get("type") != "object"
     ]
     if required or entry["input_schema"]["required"]:
         return required

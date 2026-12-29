@@ -1,3 +1,4 @@
+from agent_api.configuration import provider_uses
 from agent_api.contract import CapabilityError
 from agent_api.suggestions import (
     accepted_fields,
@@ -69,6 +70,7 @@ def input_error(entry, inputs, errors):
     problems += [value_problem(error) for error in values]
     renamed = renamed_fields(unknown, missing, inputs, schema["properties"])
     corrected = corrected_values(values, inputs)
+    unnamed_provider = missing == ["provider"] and not unknown and not values
     solved = (
         corrected is not None
         and set(renamed) == set(unknown)
@@ -78,6 +80,9 @@ def input_error(entry, inputs, errors):
         next_step = run_command(
             entry, {renamed.get(name, name): each for name, each in corrected.items()}
         )
+    elif unnamed_provider:
+        problems = ["name a provider: " + provider_uses(entry["id"])]
+        next_step = run_command(entry, {**inputs, "provider": "PROVIDER"})
     elif "command" in positional_fields(entry) and unknown:
         next_step = "Put the job's own command after --: " + entry["example"]
     else:

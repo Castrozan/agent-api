@@ -8,7 +8,7 @@ OVERVIEW = """Get voices, images, films, transcripts, downloads, web pages and c
 
 Give the file, address or text right after the capability:
   agent-api run audio.transcribe recording.mp4
-  agent-api run speech.generate "The meeting starts at noon"
+  agent-api run speech.generate "The meeting starts at noon" --provider kokoro
 
 Every capability, with a call to copy:
 {capabilities}
@@ -19,7 +19,7 @@ agent-api guide lists advice for better results, such as a natural picture."""
 RUN = """Do one job and print its result as JSON: files, then output.
 
   agent-api run audio.transcribe recording.mp4
-  agent-api run speech.generate "The meeting starts at noon"
+  agent-api run speech.generate "The meeting starts at noon" --provider kokoro
   agent-api run download.media 'https://www.youtube.com/watch?v=VIDEO' --max-height 720
 
 The plain argument is the capability's main input. Its other inputs are options:
@@ -90,7 +90,12 @@ def capability_help(entry):
         words.append(word if name in schema["required"] else f"[{word}]")
     first = [word for word in words if not word.startswith("--")]
     last = [word for word in words if word.startswith("--")]
-    usage = " ".join(["agent-api run", entry["id"], *first, "[OPTIONS]", *last])
+    named = [
+        f"{option_name(name)} {name.upper()}"
+        for name in schema["required"]
+        if name not in plain and schema["properties"][name].get("type") != "object"
+    ]
+    usage = " ".join(["agent-api run", entry["id"], *first, *named, "[OPTIONS]", *last])
     arguments = [
         (name.upper(), option_row(name, schema["properties"][name])[1])
         for name in plain

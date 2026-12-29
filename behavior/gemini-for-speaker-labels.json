@@ -1,0 +1,1 @@
+{"does":"Transcription keeps its default, and help tells agents to name Gemini when a transcript needs speaker labels.","paths":["api/config/providers.json","api/scripts/agent_api/configuration.py"]}

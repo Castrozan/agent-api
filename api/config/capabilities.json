@@ -356,8 +356,8 @@
   {
     "id": "speech.generate",
     "provider": "media",
-    "description": "Speak a voice line or narration: only text is needed.",
-    "example": "agent-api run speech.generate \"The meeting starts at noon\"",
+    "description": "Speak a voice line or narration: give the text and name the provider.",
+    "example": "agent-api run speech.generate \"The meeting starts at noon\" --provider kokoro",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -379,7 +379,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Voice name from media.providers speech."
+          "description": "Voice identifier; media-speech voices --provider elevenlabs lists them."
         },
         "language": {
           "enum": [
@@ -396,7 +396,8 @@
         }
       },
       "required": [
-        "text"
+        "text",
+        "provider"
       ],
       "additionalProperties": false
     }

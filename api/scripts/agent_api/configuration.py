@@ -139,14 +139,34 @@ def price(capability):
     return "; ".join(parts)
 
 
+def provider_uses(capability):
+    providers = job_settings(capability)["providers"]
+    return "; ".join(
+        f"{name} for {settings['use']}"
+        for name, settings in providers.items()
+        if "use" in settings
+    )
+
+
 def provider_input(capability):
     job = job_settings(capability)
+    if "default" in job:
+        choice = "Left out, the owner's choice is used: " + ", else ".join(
+            job["default"]
+        )
+    else:
+        choice = "Required, there is no default"
+    uses = provider_uses(capability)
     return {
         "enum": list(job["providers"]),
-        "description": "Left out, the owner's choice is used: "
-        + ", else ".join(job["default"])
-        + ".",
+        "description": f"{choice}. " + (f"Name {uses}." if uses else ""),
     }
+
+
+def required_inputs(capability, required):
+    if "default" in job_settings(capability):
+        return [name for name in required if name != "provider"]
+    return required
 
 
 def capability_registry():
@@ -154,6 +174,9 @@ def capability_registry():
     for entry in entries:
         entry["price"] = price(entry["id"])
         inputs = entry["input_schema"].get("properties", {})
-        if "default" in job_settings(entry["id"]):
+        if "provider" in inputs:
             inputs["provider"] = provider_input(entry["id"])
+            entry["input_schema"]["required"] = required_inputs(
+                entry["id"], entry["input_schema"]["required"]
+            )
     return entries

@@ -17,8 +17,13 @@ def packaged_speech_model():
 
 def complete_speech(chosen):
     capability = "speech.generate"
-    provider = chosen.get("provider") or default_provider(capability, chosen)
-    language = chosen.get("language", job_settings(capability)["language"])
+    job = job_settings(capability)
+    provider = chosen.get("provider")
+    if provider is None and "default" in job:
+        provider = default_provider(capability, chosen)
+    if provider not in job["providers"]:
+        return chosen
+    language = chosen.get("language", job["language"])
     voices = provider_settings(capability, provider).get("voices", {})
     voice = chosen.get("voice", voices.get(language))
     if voice is None:

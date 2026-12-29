@@ -210,7 +210,7 @@ EXPLANATIONS = {
     ),
     "voice_required": (
         "This provider needs a voice.",
-        "agent-api run media.providers speech lists the voices.",
+        "media-speech voices --provider elevenlabs lists the voices; add --voice ID.",
     ),
     "worker_failed": ("The job ended without an answer.", INSPECT),
     "workspace_start_missing": ("The workspace's first file is missing.", REPORT),
