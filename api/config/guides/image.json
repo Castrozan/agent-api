@@ -26,10 +26,10 @@
     "sign": {
       "use": "Shop fronts, chalkboards, neon and any scene where real lettering is seen.",
       "advice": [
-        "Handwriting: prompt words alone give letters that look like a font, however \"messy\" you ask for them. Ask for the board or sign empty, \"a chalkboard with nothing written on it\", then write on it with agent-api run image.handwrite.",
+        "Handwriting: prompt words alone give letters that look like a font, however \"messy\" you ask for them. This covers every price, menu and market sign a person would letter, even in neat capitals or marker on cardboard. Ask for the board or sign empty, \"a chalkboard with nothing written on it\", then write on it with agent-api run image.handwrite.",
         "In handwriting, keep to a few short words a line. Read the result letter by letter as a stranger would: a 7 can pass for a Y. Another seed writes it afresh.",
         "Do not let a model redraw the picture after the handwriting is on it: it tidies the letters back into a font.",
-        "Lettering made by a trade can come from the prompt. Say how it was made, or it comes out flat and perfect like type on a screen.",
+        "Only lettering made by a trade, such as neon, metal, vinyl or print, may come from the prompt. Say how it was made, or it comes out flat and perfect like type on a screen.",
         "Carved or metal: \"raised brass letters with visible depth, screws and tarnish, each casting a small shadow\".",
         "Sticker: \"vinyl decal with a peeling corner and fine bubbles\".",
         "Neon: \"glass tubes with visible bends and brackets, uneven glow, red halo bleeding into wet glass\".",
