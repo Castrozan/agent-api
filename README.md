@@ -53,6 +53,12 @@ those weights and selects `whisper-cpp`. An English-only `.en.` Whisper model re
 can use `auto`. The WAV is retained. A Hex refusal ends in Hex's own code, such as `hex_no_speech`, and never switches
 provider.
 
+Two paid cloud services answer only when `provider` names them and `--allow-paid` is given: `elevenlabs` runs Scribe v3
+and `gemini` runs Gemini Transcribe 1. Both upload the recording and return text, word times, SRT and speaker labels;
+Gemini labels speakers only up to 15 minutes. They read `ELEVENLABS_API_KEY` or `GEMINI_API_KEY`, or the files
+`elevenlabs-api-key` and `gemini-api-key` in `~/.secrets`. Gemini is asked to store nothing and its upload is deleted;
+ElevenLabs keeps recordings under the account's own terms. The service's reply is retained as `provider-reply.json`.
+
 Whisper runs on the graphics card, a dedicated one first, and on half the processor cores when no card can take the job.
 The default 180 seconds cover about an hour of speech on a dedicated laptop card and about three minutes on a processor
 alone; a longer recording ends in `deadline_exceeded` unless `--timeout-seconds` is raised, up to 600.

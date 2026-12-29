@@ -1,7 +1,12 @@
 import time
 from dataclasses import asdict, replace
 
-from agent_api.catalog import describe, validate_input, validate_request
+from agent_api.catalog import (
+    describe,
+    requires_payment,
+    validate_input,
+    validate_request,
+)
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError, canonical_json
 from agent_api.directives import DirectiveStore
 from agent_api.files import file_digest, input_file, write_json
@@ -23,7 +28,10 @@ def fingerprint_inputs(request):
 
 
 def execution_charge(request):
-    return None if describe(request.capability)["payment"] != "none" else 0
+    entry = describe(request.capability)
+    if entry["payment"] == "transcription_provider" and not requires_payment(entry, request):
+        return 0
+    return None if entry["payment"] != "none" else 0
 
 
 def failure_category(error):

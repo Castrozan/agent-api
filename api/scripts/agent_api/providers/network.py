@@ -11,6 +11,17 @@ from agent_api.contract import (
 )
 
 
+FAILURES = {
+    401: "authentication_failed",
+    403: "permission_denied",
+    429: "rate_limited",
+}
+
+
+def response_failure(status_code):
+    return CapabilityError(FAILURES.get(status_code, "provider_failed"))
+
+
 class NetworkClient:
     def __init__(self, timeout_seconds, client=None):
         self.deadline = time.monotonic() + timeout_seconds
@@ -37,14 +48,7 @@ class NetworkClient:
                 method, url, json=data, headers=headers, timeout=self.remaining()
             ) as response:
                 if response.status_code not in (200, 201, 202):
-                    category = {
-                        401: "authentication_failed",
-                        403: "permission_denied",
-                        429: "rate_limited",
-                    }
-                    raise CapabilityError(
-                        category.get(response.status_code, "provider_failed")
-                    )
+                    raise response_failure(response.status_code)
                 content = bytearray()
                 for chunk in response.iter_bytes():
                     self.remaining()

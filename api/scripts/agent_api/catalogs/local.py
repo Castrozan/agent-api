@@ -114,17 +114,19 @@ def local_capabilities():
             "audio.transcribe",
             "hex",
             "Transcribe local audio/video into text; only path is needed. Hex is used where it is installed; "
-            "whisper-cpp also writes timed JSON and SRT subtitles. Raise the timeout, at most 600 seconds, for over "
-            "an hour of speech, or over three minutes without a graphics card.",
+            "whisper-cpp also writes timed JSON and SRT subtitles; elevenlabs and gemini are paid cloud services that "
+            "add speaker labels. Raise the timeout, at most 600 seconds, for over an hour of speech, or over three "
+            "minutes without a graphics card.",
             object_schema(
                 {
                     "path": text(),
-                    "provider": {"enum": ["hex", "whisper-cpp"]},
+                    "provider": {"enum": ["hex", "whisper-cpp", "elevenlabs", "gemini"]},
                     "model_path": text(),
                     "language": text(20),
                 },
                 ["path"],
             ),
+            "transcription_provider",
         ),
         capability(
             "document.convert",

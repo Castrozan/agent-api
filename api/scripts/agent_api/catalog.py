@@ -30,6 +30,14 @@ PROVIDERS = {
         "execution": "local",
         "documentation": "https://github.com/anomalyco/hex",
     },
+    "elevenlabs": {
+        "execution": "cloud",
+        "documentation": "https://elevenlabs.io/docs/api-reference/speech-to-text/convert",
+    },
+    "gemini": {
+        "execution": "cloud",
+        "documentation": "https://ai.google.dev/gemini-api/docs/transcribe",
+    },
     "whisper-cpp": {
         "execution": "local",
         "documentation": "https://github.com/ggml-org/whisper.cpp",
@@ -112,12 +120,16 @@ def validate_input(request):
     return entry
 
 
+def requires_payment(entry, request):
+    if entry["payment"] == "speech_provider":
+        return request.input["provider"] != "kokoro"
+    if entry["payment"] == "transcription_provider":
+        return request.input["provider"] in ("elevenlabs", "gemini")
+    return entry["payment"] == "provider_plan"
+
+
 def validate_request(request):
     entry = validate_input(request)
-    payment = entry["payment"]
-    requires_payment = payment == "provider_plan"
-    if payment == "speech_provider":
-        requires_payment = request.input["provider"] != "kokoro"
-    if requires_payment and not request.allow_paid:
+    if requires_payment(entry, request) and not request.allow_paid:
         raise CapabilityError("payment_permission_required")
     return entry

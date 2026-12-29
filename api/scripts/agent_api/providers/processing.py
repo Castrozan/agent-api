@@ -5,6 +5,11 @@ import subprocess
 
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError
 from agent_api.files import input_file
+from agent_api.providers.cloud_transcription import (
+    CREDENTIALS,
+    credential,
+    transcribe_in_cloud,
+)
 from agent_api.quick_defaults import packaged_speech_model
 
 DEDICATED_CARD = re.compile(r"^ggml_vulkan: (\d+) = .*\| uma: 0 \|", re.MULTILINE)
@@ -86,8 +91,10 @@ def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
 class ProcessingProvider:
     def preflight(self, request):
         input_file(request.input["path"])
+        if request.input.get("provider") in CREDENTIALS:
+            credential(request.input["provider"])
         if "model_path" in request.input:
-            if request.input["provider"] == "hex":
+            if request.input["provider"] != "whisper-cpp":
                 raise CapabilityError("model_path_requires_whisper_cpp")
             model = input_file(request.input["model_path"])
             language = request.input.get("language", "auto")
@@ -154,8 +161,13 @@ class ProcessingProvider:
         if request.capability == "audio.extract":
             return {"artifact": audio_path.name, "sample_rate": 16000, "channels": 1}
         language = request.input.get("language", "auto")
-        if request.input["provider"] == "hex":
+        provider = request.input["provider"]
+        if provider == "hex":
             return transcribe_with_hex(audio_path, language, directory, request.timeout_seconds)
+        if provider in CREDENTIALS:
+            return transcribe_in_cloud(
+                provider, audio_path, language, directory, request.timeout_seconds
+            )
         model_path = (
             str(input_file(request.input["model_path"]))
             if "model_path" in request.input
