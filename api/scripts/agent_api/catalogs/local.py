@@ -167,14 +167,14 @@ def local_capabilities():
             "recording.mp4",
             "hex",
             "Transcribe local audio/video into text; only path is needed. Hex is used where it is installed; "
-            "whisper-cpp also writes timed JSON and SRT subtitles; elevenlabs and gemini are paid cloud services that "
+            "whisper-cpp also writes timed JSON and SRT subtitles; gemini (free tier) and elevenlabs (paid) are cloud services that "
             "add speaker labels. Raise the timeout, at most 600 seconds, for over an hour of speech, or over three "
             "minutes without a graphics card.",
             object_schema(
                 {
                     "path": about("Local file.", path()),
                     "provider": about(
-                        "Leave out for the free local one. elevenlabs and gemini are paid.",
+                        "Leave out for the free local one. gemini has a free tier; elevenlabs is paid.",
                         {"enum": ["hex", "whisper-cpp", "elevenlabs", "gemini"]},
                     ),
                     "model_path": about("Whisper model file, for whisper-cpp.", path()),

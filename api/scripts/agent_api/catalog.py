@@ -145,7 +145,7 @@ def requires_payment(entry, request):
     if entry["payment"] == "speech_provider":
         return request.input.get("provider", "kokoro") != "kokoro"
     if entry["payment"] == "transcription_provider":
-        return request.input.get("provider") in ("elevenlabs", "gemini")
+        return request.input.get("provider") == "elevenlabs"
     return entry["payment"] == "provider_plan"
 
 
