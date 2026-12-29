@@ -88,7 +88,6 @@ def add_run(commands):
         "--timeout-seconds",
         metavar="N",
         type=int,
-        default=180,
         help=help_of["--timeout-seconds N"],
     )
     run.add_argument(

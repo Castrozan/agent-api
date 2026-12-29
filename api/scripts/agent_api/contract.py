@@ -69,6 +69,10 @@ def validate_url_authority(parsed):
         raise ValueError
 
 
+DEFAULT_TIMEOUT_SECONDS = 180
+SLOW_CAPABILITIES = {"image.generate": 600, "movie.generate": 600}
+
+
 def validate_request_controls(capability, timeout_seconds):
     if not isinstance(capability, str):
         raise CapabilityError("invalid_capability")
@@ -84,10 +88,16 @@ def validate_request_controls(capability, timeout_seconds):
 class OperationRequest:
     capability: str
     input: dict
-    timeout_seconds: int = 180
+    timeout_seconds: int | None = None
     allow_paid: bool = False
 
     def __post_init__(self):
+        if self.timeout_seconds is None:
+            object.__setattr__(
+                self,
+                "timeout_seconds",
+                SLOW_CAPABILITIES.get(self.capability, DEFAULT_TIMEOUT_SECONDS),
+            )
         validate_request_controls(self.capability, self.timeout_seconds)
         if not isinstance(self.input, dict):
             raise CapabilityError("invalid_input")

@@ -51,11 +51,11 @@ def example_movie_request():
         "scenes": [
             {
                 "image": {
-                    "provider": "openai",
-                    "model": "gpt-image-1-mini",
+                    "provider": "local",
+                    "model": "flux.3-image-klein",
                     "prompt": "A mountain at dawn, editorial paper collage, bold silhouettes, room for titles",
                     "aspect_ratio": "2:3",
-                    "quality": "low",
+                    "quality": "standard",
                 },
                 "narration": {
                     "provider": "elevenlabs",

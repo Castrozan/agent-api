@@ -2,9 +2,15 @@
   description = "Agent API and its media generation providers";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  inputs.nixpkgs-image-engine.url = "github:nixos/nixpkgs/dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0";
 
   outputs =
-    { self, nixpkgs, ... }:
+    {
+      self,
+      nixpkgs,
+      nixpkgs-image-engine,
+      ...
+    }:
     let
       forSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
@@ -20,7 +26,13 @@
       packages = forSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = nixpkgs.legacyPackages.${system}.extend (
+            _: _: {
+              image-engine = import ./media-generation/image-engine.nix {
+                pkgs = nixpkgs-image-engine.legacyPackages.${system};
+              };
+            }
+          );
         in
         rec {
           default = agent-api;

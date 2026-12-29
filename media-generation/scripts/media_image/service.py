@@ -74,8 +74,10 @@ class ImageService:
             "usage": None,
             "cost": {
                 "currency": "USD",
-                "provider_charge_usd": None,
-                "status": "unknown",
+                "provider_charge_usd": None if provider.requires_payment else 0,
+                "status": "unknown"
+                if provider.requires_payment
+                else "no_provider_charge",
                 "budget_reserved": False,
             },
             "receipt_path": str(directory / IMAGE_RECEIPT_FILENAME),

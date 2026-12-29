@@ -80,7 +80,7 @@
       "required": ["provider", "model", "prompt", "aspect_ratio", "quality"],
       "properties": {
         "provider": {
-          "enum": ["openai"]
+          "enum": ["local"]
         },
         "model": {
           "type": "string",

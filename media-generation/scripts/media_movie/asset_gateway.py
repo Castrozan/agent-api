@@ -41,7 +41,7 @@ class MovieAssetGateway:
                     ],
                     directory,
                     logs,
-                    ExecutionDeadline(210),
+                    ExecutionDeadline(600),
                 )
             except VideoError as error:
                 raise MovieError(

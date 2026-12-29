@@ -70,21 +70,26 @@ Rendering and verification run without a shell, with private bounded logs and pr
 
 ## Images and model discovery
 
-`media-image` wraps the official OpenAI Python SDK behind `ImageGenerationProvider`. Use `providers` to discover exact model IDs, aspect ratios, quality levels, seed support, credential sources and usage capabilities. Controls are checked before dispatch. [OpenAI image generation](https://developers.openai.com/api/docs/guides/image-generation) documents upstream behavior and prices; the API does not claim a fixed price or enforce a budget reservation.
+`media-image` draws one PNG on this machine with FLUX.3 Image Klein, run by MLX on an Apple silicon Mac with macOS 26 or
+later and by stable-diffusion.cpp on Linux. It has no provider charge and sends the prompt nowhere. Only the prompt is
+needed; `--aspect-ratio` defaults to `1:1`. The model was trained on long captions, so describe the subject, setting,
+light and style, and put any lettering in quotes.
+
+The weights come under the [FLUX Kommunity License](https://huggingface.co/black-forest-labs/flux-3-image-klein): free
+for non-commercial use, and for commercial use by a person or company, affiliates included, with yearly revenue under
+US$5 million. Review images before publishing them, and disclose that they are AI-made where the law requires it.
 
 ```sh
 media-image providers
-media-image generate --help
-media-image validate --provider openai --model gpt-image-2.5-flare \
-  --aspect-ratio 1:1 --quality low --prompt-file image.txt
-media-image generate --provider openai --model gpt-image-1-mini \
-  --aspect-ratio 2:3 --quality low --prompt-file image.txt
+media-image generate --prompt 'A lighthouse at dusk, oil painting'
+media-image generate --aspect-ratio 16:9 --seed 7 --prompt-file image.txt
+media-image validate --prompt 'A lighthouse at dusk'
 media-image inspect OPERATION_UUID
 ```
 
-OpenAI reads `OPENAI_API_KEY` or `~/.secrets/openai-api-key`. Secret files must be provisioned separately. Existing agent subscriptions do not supply these API credentials. Discovery and local inspection require no credential. `validate` checks controls and credential presence without making a provider call or creating a job; it cannot establish account/model access or available balance.
+The weights, text reader and decoder ship with the package, 5.3 GB together on a Mac and 6.4 GB on Linux. Linux uses the graphics card through Vulkan and keeps the weights in main memory, so a 4 GB card is enough. Images are drawn one at a time per user; a second request waits for the first. An image takes about three to six minutes, and generation stops at 590 seconds.
 
-State defaults to `$XDG_STATE_HOME/media-image`. Successful receipts retain the fully decoded PNG, measured dimensions, checksum, provider request ID and available token usage. Account usage is explicitly unavailable. A canonical UUID owns one operation: same-request success replays with checksum verification; changed requests conflict, and incomplete jobs never redispatch under that UUID. OpenAI submission retries are disabled and requests use a 180-second timeout. PNG size is capped at 32 MiB and 20 million pixels. Cloud charge remains unknown even after a failed request.
+State defaults to `$XDG_STATE_HOME/media-image`. Successful receipts retain the fully decoded PNG, measured dimensions and checksum. A canonical UUID owns one operation: same-request success replays with checksum verification; changed requests conflict, and incomplete jobs never redispatch under that UUID. PNG size is capped at 32 MiB and 20 million pixels.
 
 ## Directed narration and finished movies
 

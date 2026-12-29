@@ -12,7 +12,12 @@ from media_image.contract import (
     ImageRequest,
     validate_operation_id,
 )
-from media_image.discovery import describe_image_providers
+from media_image.discovery import (
+    DEFAULT_ASPECT_RATIO,
+    default_model,
+    describe_image_providers,
+    provider_model,
+)
 from media_image.provider_factory import create_image_provider
 from media_image.service import ImageService
 from media_video.contract import VideoError
@@ -37,19 +42,22 @@ def build_parser():
         "generate",
         help="Generate one image or replay a successful operation without generating again.",
     )
-    generate.add_argument("--provider", required=True, choices=("openai",))
     generate.add_argument(
-        "--model",
-        required=True,
-        help="Use a model ID from providers; models are validated before dispatch.",
+        "--provider",
+        default="local",
+        choices=("local",),
+        help="Defaults to the free model on this machine.",
     )
     generate.add_argument(
-        "--aspect-ratio", required=True, choices=SUPPORTED_ASPECT_RATIOS
+        "--model",
+        help="Use a model ID from providers; defaults to the provider's first.",
+    )
+    generate.add_argument(
+        "--aspect-ratio", default=DEFAULT_ASPECT_RATIO, choices=SUPPORTED_ASPECT_RATIOS
     )
     generate.add_argument(
         "--quality",
-        required=True,
-        help="Use a quality listed for the selected model in providers.",
+        help="Use a quality listed for the selected model; defaults to its first.",
     )
     generate.add_argument(
         "--seed",
@@ -83,7 +91,9 @@ def read_image_request(args):
     if args.prompt_file is not None:
         with args.prompt_file.open(encoding="utf-8") as source:
             prompt = source.read(MAXIMUM_PROMPT_CHARACTERS + 1)
-    return ImageRequest(prompt, args.model, args.aspect_ratio, args.quality, args.seed)
+    model = args.model or default_model(args.provider)["model"]
+    quality = args.quality or provider_model(args.provider, model)["qualities"][0]
+    return ImageRequest(prompt, model, args.aspect_ratio, quality, args.seed)
 
 
 def execute_image_command(args):

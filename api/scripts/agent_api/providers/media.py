@@ -2,6 +2,7 @@ import json
 import shutil
 from pathlib import Path
 
+from agent_api.browser_images import FALLBACK_SITE, SITES, browser_image
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError
 from agent_api.files import file_digest, input_file, write_json
 from agent_api.providers.processing import run_tool, tool
@@ -47,6 +48,19 @@ class MediaProvider:
         pass
 
     def execute(self, request, directory, operation_id):
+        if request.capability != "image.generate":
+            return self.run_media(request, directory, operation_id)
+        chosen = request.input
+        if chosen.get("provider") in SITES:
+            return browser_image(chosen["provider"], chosen)
+        try:
+            return self.run_media(request, directory, operation_id)
+        except CapabilityError as error:
+            if "provider" in chosen:
+                raise
+            return browser_image(FALLBACK_SITE, chosen, str(error))
+
+    def run_media(self, request, directory, operation_id):
         command = media_command(request, directory, operation_id)
         discovery = request.capability in ("media.providers", "movie.schema")
         if not discovery:

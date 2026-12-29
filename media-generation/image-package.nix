@@ -4,5 +4,6 @@ let
 in
 pkgs.writeShellScriptBin "media-image" ''
   export PYTHONDONTWRITEBYTECODE=1
+  export MEDIA_IMAGE_ENGINE=${pkgs.image-engine}
   exec ${imagePython}/bin/python3 ${./scripts}/media_image_cli.py "$@"
 ''

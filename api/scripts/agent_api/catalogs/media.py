@@ -1,3 +1,4 @@
+from agent_api.browser_images import SITES
 from agent_api.catalogs.local import about, capability, object_schema, text
 
 
@@ -5,32 +6,42 @@ def media_capabilities():
     return [
         capability(
             "image.generate",
-            'openai MODEL "a red kite over a harbour" 1:1 high --allow-paid',
+            '"a red kite over a harbour"',
             "media",
-            "Generate one image as PNG through media-image, on the paid OpenAI account.",
+            "Generate one image as PNG: only prompt is needed for a free model on this machine. "
+            "For higher quality name provider google, gemini or chatgpt: each returns the steps "
+            "to make the image on its site in the user's signed-in browser.",
             object_schema(
                 {
-                    "provider": {"enum": ["openai"]},
+                    "provider": about(
+                        "Leave out for a free image drawn here; the others are browser sites.",
+                        {"enum": ["local", *SITES]},
+                    ),
                     "model": text(100),
-                    "prompt": text(8000),
-                    "aspect_ratio": {"enum": ["1:1", "2:3", "3:2", "9:16", "16:9"]},
+                    "prompt": about(
+                        "A full caption: subject, setting, light, style, and any lettering in quotes.",
+                        text(8000),
+                    ),
+                    "aspect_ratio": about(
+                        "Width to height; 1:1 when left out.",
+                        {"enum": ["1:1", "2:3", "3:2", "9:16", "16:9"]},
+                    ),
                     "quality": text(20),
                     "seed": {"type": "integer", "minimum": 0, "maximum": 2147483647},
                 },
-                ["provider", "model", "prompt", "aspect_ratio", "quality"],
+                ["prompt"],
             ),
-            "provider_plan",
         ),
         capability(
             "speech.generate",
             '"The meeting starts at noon"',
             "media",
             "Speak a voice line or narration: only text is needed for a free local Kokoro voice; ElevenLabs is the "
-            "paid cloud voice.",
+            "approved cloud voice, billed to the account.",
             object_schema(
                 {
                     "provider": about(
-                        "Leave out for the free local voice. elevenlabs is paid.",
+                        "Leave out for the free local voice. elevenlabs bills the account.",
                         {"enum": ["kokoro", "elevenlabs"]},
                     ),
                     "model": text(100),
@@ -61,7 +72,7 @@ def media_capabilities():
                 },
                 ["request"],
             ),
-            "provider_plan",
+            "speech_provider",
         ),
         capability(
             "video.render",

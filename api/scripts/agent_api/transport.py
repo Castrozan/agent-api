@@ -25,7 +25,7 @@ class OperationBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     capability: str = Field(min_length=1, max_length=100)
     input: dict[str, Any]
-    timeout_seconds: int = Field(default=180, ge=1, le=600, strict=True)
+    timeout_seconds: int | None = Field(default=None, ge=1, le=600, strict=True)
     allow_paid: StrictBool = False
 
 

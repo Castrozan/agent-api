@@ -74,9 +74,17 @@ Firecrawl provides cloud search and rendered-page extraction. Its documentation 
 access; actual availability and rate limits remain upstream conditions. This adapter uses anonymous access only and does
 not read account credentials. Rate limits and failures never trigger an account-billed fallback.
 
-Account-billed operations require `--allow-paid` or HTTP `allow_paid: true`. This grants account use, not a price
-reservation or dollar cap. The gateway does not create accounts, provision keys, buy credits or switch providers after
-failure. API credentials and billing remain separate from agent harness subscriptions.
+`image.generate` takes `prompt` and draws with a free model on this machine. Write the prompt as a full caption:
+subject, setting, light, style, and any lettering in quotes. `provider` can name `google`, `gemini` or `chatgpt`
+instead: the result then has status `browser_needed` and lists the steps for the calling agent to make the image on that
+site, in the user's own signed-in browser. Without a named provider the machine draws first, and the browser steps are
+returned only when it cannot. Every result names its provider.
+
+A new provider that bills per use needs the owner's approval before it is added. ElevenLabs voices are approved, so
+naming `elevenlabs` in `speech.generate` or in a movie is enough. `--allow-paid` or HTTP `allow_paid: true` is reserved
+for the other account-billed operations. It grants account use, not a price reservation or dollar cap. The gateway does
+not create accounts, provision keys, buy credits or switch providers after a failure. API credentials and billing remain
+separate from agent harness subscriptions.
 
 ## Programmatic crawling
 

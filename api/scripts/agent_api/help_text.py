@@ -44,6 +44,7 @@ def price(entry):
     return {
         "none": "free",
         "provider_plan": "paid, needs --allow-paid",
+        "speech_provider": "free, except ElevenLabs voices, billed to the account",
     }.get(entry["payment"], "free, except its cloud providers, which need --allow-paid")
 
 

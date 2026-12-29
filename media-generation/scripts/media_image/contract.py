@@ -127,6 +127,7 @@ def validate_usage_metric(key, value):
 
 class ImageGenerationProvider(Protocol):
     name: str
+    requires_payment: bool
 
     def preflight(self, request: ImageRequest) -> None: ...
 
