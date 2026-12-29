@@ -1,5 +1,16 @@
+import re
+
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError, validate_url
 from agent_api.providers.subtitles import choose_track, spoken_text
+
+REFUSED_BY_SITE = re.compile(
+    r"HTTP ?Error (?:401|403|429)\b|--cookies|captcha|rate-limited|being blocked",
+    re.IGNORECASE,
+)
+
+
+def failure_name(error):
+    return "download_refused" if REFUSED_BY_SITE.search(str(error)) else "download_failed"
 
 
 def check_download_progress(progress):
@@ -25,6 +36,7 @@ def download_options(request, directory):
         "no_warnings": True,
         "retries": 0,
         "fragment_retries": 0,
+        "skip_unavailable_fragments": False,
         "extractor_retries": 0,
         "socket_timeout": min(request.timeout_seconds, 30),
         "max_filesize": MAXIMUM_ARTIFACT_BYTES,
@@ -103,5 +115,5 @@ class DownloadProvider:
                 if request.capability == "download.subtitles":
                     return download_subtitles(downloader, info, request, directory)
                 return describe_download(info, request, directory)
-        except DownloadError:
-            raise CapabilityError("download_failed") from None
+        except DownloadError as error:
+            raise CapabilityError(failure_name(error)) from None

@@ -11,5 +11,5 @@ pythonPackages: with pythonPackages; [
     pythonImportsCheck = [ ];
   })
   uvicorn
-  yt-dlp
+  (import ./yt-dlp-package.nix pythonPackages)
 ]

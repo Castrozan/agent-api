@@ -1,0 +1,1 @@
+{"does":"A download the site refuses reaches the caller as download_refused, apart from download_failed for a wrong address, so an agent knows whether to try later or fix the address.","paths":["api/scripts/agent_api/providers/downloading.py"]}

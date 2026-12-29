@@ -38,7 +38,8 @@ Local extraction uses Trafilatura, downloads use yt-dlp or HTTP, audio/video ins
 transcription uses whisper.cpp, and document conversion uses Pandoc. These local paths have no provider fee; hardware,
 network and electricity still cost resources. Trafilatura does not execute JavaScript. Pandoc's supported readers are
 listed in the capability schema; PDF conversion is not included. yt-dlp's site support changes upstream; some sites
-require authentication or a JavaScript runtime. This API does not import browser cookies.
+require authentication or a JavaScript runtime. This API does not import browser cookies. A site that turns a download
+away gives `download_refused`; any other failure, a wrong address included, gives `download_failed`.
 
 Quick jobs need one input. `speech.generate` takes `text` and speaks it with the free local Kokoro voice in `en-us`
 unless `provider`, `language` or `voice` says otherwise; ElevenLabs needs a `voice`. `download.media` takes `url` and
