@@ -2,8 +2,6 @@ import json
 import os
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
-
 from agent_api.contract import CapabilityError
 from agent_api.inventory import self_name
 
@@ -22,6 +20,8 @@ TOOLBOX_SCHEMA = {
 
 
 def load_workspaces():
+    from jsonschema import Draft202012Validator
+
     toolbox_path = os.environ.get(TOOLBOX_VARIABLE)
     if not toolbox_path:
         return []

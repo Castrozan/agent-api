@@ -28,6 +28,11 @@ let
     speech
     video
   ];
+  scripts = pkgs.runCommand "agent-api-scripts" { } ''
+    cp -r ${./scripts} $out
+    chmod -R u+w $out
+    ${python}/bin/python3 -m compileall -q --invalidation-mode unchecked-hash $out
+  '';
   inventoryExport = pkgs.lib.optionalString (
     computeInventoryFile != null
   ) ''export AGENT_API_COMPUTE_INVENTORY="${computeInventoryFile}"'';
@@ -41,5 +46,5 @@ pkgs.writeShellScriptBin "agent-api" ''
   export AGENT_API_SPEECH_MODEL="${speechModel}"
   ${inventoryExport}
   ${toolboxExport}
-  exec ${python}/bin/python3 ${./scripts}/agent_api_cli.py "$@"
+  exec ${python}/bin/python3 ${scripts}/agent_api_cli.py "$@"
 ''

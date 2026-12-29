@@ -2,8 +2,6 @@ import json
 import os
 import platform
 
-from jsonschema import Draft202012Validator
-
 from agent_api.contract import CapabilityError
 
 LOCAL_HOST = "local"
@@ -52,6 +50,8 @@ def local_host():
 
 
 def load_inventory():
+    from jsonschema import Draft202012Validator
+
     inventory_path = os.environ.get(INVENTORY_VARIABLE)
     if not inventory_path:
         return {"self": LOCAL_HOST, "hosts": []}

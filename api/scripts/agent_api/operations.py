@@ -76,6 +76,29 @@ class OperationStore:
             verify_artifacts(self.directory(operation_id), receipt["artifacts"])
         return receipt
 
+    def exists(self, operation_id):
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT 1 FROM operations WHERE operation_id = ?", (operation_id,)
+            ).fetchone()
+        return row is not None
+
+    def latest(self):
+        with self.connect() as connection:
+            self.expire(connection)
+            rows = connection.execute(
+                "SELECT operation_id, status, request FROM operations "
+                "ORDER BY rowid DESC LIMIT 10"
+            ).fetchall()
+        return [
+            {
+                "operation_id": operation_id,
+                "status": status,
+                "capability": json.loads(request)["capability"],
+            }
+            for operation_id, status, request in rows
+        ]
+
     def claim(self, operation_id, request: OperationRequest, input_fingerprints=None):
         validate_operation_id(operation_id)
         digest = hashlib.sha256(

@@ -32,7 +32,7 @@ class OperationBody(BaseModel):
 async def capability_error(request: Request, error: CapabilityError):
     category = str(error)
     return JSONResponse(
-        status_code=ERROR_STATUS.get(category, 422), content={"error": category}
+        status_code=ERROR_STATUS.get(category, 422), content=error.described()
     )
 
 

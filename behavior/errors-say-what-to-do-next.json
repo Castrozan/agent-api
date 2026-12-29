@@ -1,0 +1,1 @@
+{"does":"Every agent API error carries a sentence and the next step, with the corrected call where one is known, so an agent recovers without reading the source.","paths":["api/scripts/agent_api/explanations.py","api/scripts/agent_api/input_errors.py","api/scripts/agent_api/suggestions.py"]}

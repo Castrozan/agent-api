@@ -1,36 +1,27 @@
+from importlib import import_module
+
 from agent_api.contract import CapabilityError
-from agent_api.providers.compute import ComputeProvider
-from agent_api.providers.downloading import DownloadProvider
-from agent_api.providers.film import FilmProvider
-from agent_api.providers.firecrawl import FirecrawlProvider
-from agent_api.providers.media import MediaProvider
-from agent_api.providers.model_sheet import ModelSheetProvider
-from agent_api.providers.processing import ProcessingProvider
-from agent_api.providers.toolbox import ToolboxProvider
-from agent_api.providers.web import WebProvider
 
 PROVIDER_TYPES = {
-    "trafilatura": WebProvider,
-    "http": WebProvider,
-    "yt-dlp": DownloadProvider,
-    "ffmpeg": ProcessingProvider,
-    "hex": ProcessingProvider,
-    "pandoc": ProcessingProvider,
-    "media": MediaProvider,
-    "model-sheet": ModelSheetProvider,
-    "film": FilmProvider,
-    "toolbox": ToolboxProvider,
-    "firecrawl": FirecrawlProvider,
-    "systemd": ComputeProvider,
+    "scrapy": ("crawling", "CrawlingProvider"),
+    "trafilatura": ("web", "WebProvider"),
+    "http": ("web", "WebProvider"),
+    "yt-dlp": ("downloading", "DownloadProvider"),
+    "ffmpeg": ("processing", "ProcessingProvider"),
+    "hex": ("processing", "ProcessingProvider"),
+    "pandoc": ("processing", "ProcessingProvider"),
+    "media": ("media", "MediaProvider"),
+    "model-sheet": ("model_sheet", "ModelSheetProvider"),
+    "film": ("film", "FilmProvider"),
+    "toolbox": ("toolbox", "ToolboxProvider"),
+    "firecrawl": ("firecrawl", "FirecrawlProvider"),
+    "systemd": ("compute", "ComputeProvider"),
 }
 
 
 def create_provider(provider_name):
-    if provider_name == "scrapy":
-        from agent_api.providers.crawling import CrawlingProvider
-
-        return CrawlingProvider()
     try:
-        return PROVIDER_TYPES[provider_name]()
+        module, name = PROVIDER_TYPES[provider_name]
     except KeyError:
         raise CapabilityError("unsupported_provider") from None
+    return getattr(import_module(f"agent_api.providers.{module}"), name)()

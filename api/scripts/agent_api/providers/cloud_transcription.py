@@ -1,18 +1,13 @@
 import json
-import os
 import time
 from contextlib import suppress
-from pathlib import Path
 
 import httpx
 
 from agent_api.contract import CapabilityError
+from agent_api.providers.credentials import credential
 from agent_api.providers.network import response_failure
 
-CREDENTIALS = {
-    "elevenlabs": ("ELEVENLABS_API_KEY", "elevenlabs-api-key"),
-    "gemini": ("GEMINI_API_KEY", "gemini-api-key"),
-}
 ELEVENLABS_URL = "https://api.elevenlabs.io/v1/speech-to-text"
 GEMINI_URL = "https://generativelanguage.googleapis.com"
 GEMINI_MODEL = "gemini-transcribe-1"
@@ -21,20 +16,6 @@ WAV_BYTES_PER_SECOND = 32000
 CUE_SECONDS = 6
 CUE_CHARACTERS = 84
 CUE_SILENCE_SECONDS = 0.8
-
-
-def credential(provider):
-    variable, filename = CREDENTIALS[provider]
-    value = os.environ.get(variable)
-    if value:
-        return value
-    try:
-        value = (Path.home() / ".secrets" / filename).read_text().strip()
-    except OSError:
-        value = ""
-    if not value:
-        raise CapabilityError("missing_credentials")
-    return value
 
 
 class CloudClient:
@@ -138,7 +119,9 @@ def transcribe_with_gemini(client, audio_path, language):
             json={
                 "model": GEMINI_MODEL,
                 "store": False,
-                "input": [{"type": "audio", "uri": uploaded["uri"], "mime_type": "audio/wav"}],
+                "input": [
+                    {"type": "audio", "uri": uploaded["uri"], "mime_type": "audio/wav"}
+                ],
                 "generation_config": {
                     "transcription_config": {
                         "language_codes": [] if language == "auto" else [language],
@@ -149,10 +132,14 @@ def transcribe_with_gemini(client, audio_path, language):
         )
     finally:
         with suppress(CapabilityError):
-            client.send("DELETE", f"{GEMINI_URL}/v1beta/{uploaded['name']}", headers=headers)
+            client.send(
+                "DELETE", f"{GEMINI_URL}/v1beta/{uploaded['name']}", headers=headers
+            )
     if reply["status"] != "completed":
         raise CapabilityError("provider_failed")
-    contents = [content for step in reply["steps"] for content in step.get("content") or []]
+    contents = [
+        content for step in reply["steps"] for content in step.get("content") or []
+    ]
     words = [
         {
             "text": annotation["text"],
@@ -164,7 +151,11 @@ def transcribe_with_gemini(client, audio_path, language):
         for annotation in content.get("annotations") or []
         if annotation["type"] == "word_info"
     ]
-    return GEMINI_MODEL, "".join(content.get("text") or "" for content in contents), words
+    return (
+        GEMINI_MODEL,
+        "".join(content.get("text") or "" for content in contents),
+        words,
+    )
 
 
 def starts_new_cue(cue, word):
@@ -193,7 +184,9 @@ def subtitles(words):
     several_speakers = len({word["speaker"] for word in words}) > 1
     blocks = []
     for number, cue in enumerate(cues, 1):
-        label = f"{cue[0]['speaker']}: " if several_speakers and cue[0]["speaker"] else ""
+        label = (
+            f"{cue[0]['speaker']}: " if several_speakers and cue[0]["speaker"] else ""
+        )
         line = label + " ".join(word["text"].strip() for word in cue)
         times = f"{subtitle_time(cue[0]['start'])} --> {subtitle_time(cue[-1]['end'])}"
         blocks.append(f"{number}\n{times}\n{line}\n")

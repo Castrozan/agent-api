@@ -50,7 +50,11 @@ class WorkerExecutor:
         except (ValueError, UnicodeError):
             raise CapabilityError("invalid_worker_response") from None
         if result.get("status") != "succeeded":
-            raise CapabilityError(result.get("error", "execution_failed"))
+            raise CapabilityError(
+                result.get("error", "execution_failed"),
+                result.get("message"),
+                result.get("next"),
+            )
         return result["output"]
 
     def wait(self, process, directory, deadline):

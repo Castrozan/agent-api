@@ -2,14 +2,11 @@ import json
 import os
 import re
 import subprocess
+from pathlib import Path
 
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError
 from agent_api.files import input_file
-from agent_api.providers.cloud_transcription import (
-    CREDENTIALS,
-    credential,
-    transcribe_in_cloud,
-)
+from agent_api.providers.credentials import CREDENTIALS, credential
 from agent_api.quick_defaults import packaged_speech_model
 
 DEDICATED_CARD = re.compile(r"^ggml_vulkan: (\d+) = .*\| uma: 0 \|", re.MULTILINE)
@@ -17,6 +14,14 @@ DEDICATED_CARD = re.compile(r"^ggml_vulkan: (\d+) = .*\| uma: 0 \|", re.MULTILIN
 
 def tool(name):
     return os.environ.get("AGENT_API_" + name.upper().replace("-", "_"), name)
+
+
+def tool_failure(arguments, directory):
+    program = Path(arguments[0]).name
+    lines = (directory / "command.log").read_text(errors="replace").split("\n")
+    said = next((line.strip() for line in reversed(lines) if line.strip()), "")
+    message = f"{program} could not do this job"
+    return CapabilityError("tool_failed", f"{message}: {said[-300:]}" if said else None)
 
 
 def run_tool(arguments, directory, timeout_seconds):
@@ -34,7 +39,7 @@ def run_tool(arguments, directory, timeout_seconds):
         except subprocess.TimeoutExpired:
             raise CapabilityError("deadline_exceeded") from None
     if process.returncode:
-        raise CapabilityError("tool_failed")
+        raise tool_failure(arguments, directory)
     if output.stat().st_size > MAXIMUM_RESULT_BYTES:
         raise CapabilityError("response_too_large")
     return output.read_bytes()
@@ -68,7 +73,11 @@ def hex_error(directory):
         code = json.loads((directory / "command-output.json").read_bytes())["code"]
     except (ValueError, TypeError, KeyError):
         return CapabilityError("tool_failed")
-    return CapabilityError("hex_" + code.replace("-", "_"))
+    return CapabilityError(
+        "hex_" + code.replace("-", "_"),
+        f"Hex could not transcribe it: {code.replace('-', ' ')}.",
+        "Add --provider whisper-cpp to use the other free transcriber.",
+    )
 
 
 def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
@@ -163,8 +172,12 @@ class ProcessingProvider:
         language = request.input.get("language", "auto")
         provider = request.input["provider"]
         if provider == "hex":
-            return transcribe_with_hex(audio_path, language, directory, request.timeout_seconds)
+            return transcribe_with_hex(
+                audio_path, language, directory, request.timeout_seconds
+            )
         if provider in CREDENTIALS:
+            from agent_api.providers.cloud_transcription import transcribe_in_cloud
+
             return transcribe_in_cloud(
                 provider, audio_path, language, directory, request.timeout_seconds
             )

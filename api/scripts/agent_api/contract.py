@@ -4,13 +4,30 @@ from dataclasses import asdict, dataclass
 from typing import Protocol
 from urllib.parse import urlsplit
 
+from agent_api.explanations import explain
+
 MAXIMUM_REQUEST_BYTES = 64 * 1024
 MAXIMUM_RESULT_BYTES = 4 * 1024 * 1024
 MAXIMUM_ARTIFACT_BYTES = 512 * 1024 * 1024
 
 
 class CapabilityError(Exception):
-    pass
+    def __init__(self, code, message=None, next_step=None, accepts=None):
+        super().__init__(code)
+        self.message = message
+        self.next_step = next_step
+        self.accepts = accepts
+
+    def described(self):
+        message, next_step = explain(str(self))
+        described = {
+            "error": str(self),
+            "message": self.message or message,
+            "next": self.next_step or next_step,
+        }
+        if self.accepts:
+            described["accepts"] = self.accepts
+        return described
 
 
 def canonical_json(value):

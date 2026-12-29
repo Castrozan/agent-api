@@ -33,7 +33,7 @@ def execute_worker(directory):
     try:
         result = generate_result(directory)
     except CapabilityError as error:
-        result = {"status": "failed", "error": str(error)}
+        result = {"status": "failed", **error.described()}
     except KeyboardInterrupt:
         result = {"status": "failed", "error": "execution_interrupted"}
     except Exception:

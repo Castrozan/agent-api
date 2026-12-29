@@ -5,22 +5,28 @@ Python service, JSON Schemas and durable operation store. Provider credentials a
 runs on demand on NixOS and Darwin; installation starts no daemon and adds no per-agent MCP process.
 
 ```sh
-agent-api providers
+agent-api --help
+agent-api run audio.transcribe recording.mp4
+agent-api run speech.generate "The meeting starts at noon"
+agent-api run download.subtitles 'https://www.youtube.com/watch?v=VIDEO' --language pt
+agent-api run web.crawl --input-file crawl.json
 agent-api discover transcribe
-agent-api discover --provider media
 agent-api inspect audio.transcribe
-agent-api run web.extract --input '{"url":"https://example.com"}'
-agent-api run web.search --input '{"query":"Crawl4AI documentation","limit":3}'
-agent-api run audio.transcribe --input-file transcription.json
-agent-api operation OPERATION_UUID
-agent-api directives
-agent-api direct compute.placement local
+agent-api operation
 ```
 
-Discovery returns compact descriptions; inspect returns the selected input schema. Neither executes providers or creates
-operation state. `media.providers` reads existing media model catalogs, and `movie.schema` reads the scene contract.
-`model.map` reads every declared model at each effort with its intelligence, output speed and cost per task from the
-`model-sheet` command on `PATH`.
+The help lists every capability with a call to copy, and `run CAPABILITY --help` shows one capability's options. The main
+input is a plain argument and every other input is an option of the same name; `--input` takes the same inputs as JSON,
+and `--input-file` reads that JSON from a file, or from standard input with `-`. The command makes local paths absolute.
+Discovery and help never execute providers or create operation state. `media.providers` reads existing media model
+catalogs, and `movie.schema` reads the scene contract. `model.map` reads every declared model at each effort with its
+intelligence, output speed and cost per task from the `model-sheet` command on `PATH`.
+
+A result is one JSON object on standard output: `files` with full paths, `output`, `operation_id`, `elapsed_seconds` and
+`charge_usd`. A text above 12,000 characters shows its start and end and names the file that holds all of it. A failure
+exits with a status other than zero and prints, on standard error, a stable `error` code, a `message`, what to do `next`
+and, for a wrong input, the fields it `accepts`. The sentences for each code live in `explanations.py`.
+`agent-api operation` lists the last ten jobs, which finds a job whose caller was stopped.
 
 `toolbox.guide` leads from quick jobs to deep work. Without a name it lists the workspaces this machine's owner keeps for
 big jobs, each with its use, host, folder and first file; with a name it returns that first file, or names the host to
@@ -80,7 +86,7 @@ URL's exact origin, including scheme and port. Supply the final HTTPS URL when a
 robots.txt, disables cookies, proxies and retries, and downloads one response at a time with a 250 ms delay.
 
 ```sh
-agent-api run web.crawl --input '{"url":"https://docs.scrapy.org/en/2.13/","max_pages":5,"max_depth":1}'
+agent-api run web.crawl https://docs.scrapy.org/en/2.13/ --max-pages 5 --max-depth 1
 ```
 
 The default is ten distinct page targets and two link levels below the starting page. `max_pages` accepts 1 through 50;
@@ -163,11 +169,11 @@ operation's UUID), the `host`, the `runner` and `limits_enforced`. `compute.stat
 and `compute.fetch` take that `job`.
 
 ```sh
-agent-api run compute.submit --input '{"command":["nix","run","nixpkgs#hello"],"directory":"/path/to/repository"}'
-agent-api run compute.status --input '{"job":"<submit operation UUID>"}'
-agent-api run compute.logs --input '{"job":"<submit operation UUID>"}'
-agent-api run compute.fetch --input '{"job":"<submit operation UUID>","relative_path":"result.txt"}'
-agent-api run compute.cancel --input '{"job":"<submit operation UUID>"}'
+agent-api run compute.submit --directory /path/to/repository -- nix run nixpkgs#hello
+agent-api run compute.status JOB
+agent-api run compute.logs JOB --lines 50
+agent-api run compute.fetch JOB result.txt
+agent-api run compute.cancel JOB
 ```
 
 The gateway drives `agent-api-job`, a standard-library program installed on every machine: directly for `local`, and as

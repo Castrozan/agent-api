@@ -1,6 +1,8 @@
 import hashlib
 import os
+import shlex
 import stat
+from difflib import get_close_matches
 from pathlib import Path
 
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError, canonical_json
@@ -17,21 +19,52 @@ def private_directory(path):
     return path
 
 
+def missing_file(path):
+    try:
+        names = os.listdir(path.parent)
+    except OSError:
+        return CapabilityError(
+            "input_unavailable",
+            f"There is no file at {path}: its folder cannot be read either.",
+            "Give the path of an existing file.",
+        )
+    near = get_close_matches(path.name, names, 1, 0.6)
+    return CapabilityError(
+        "input_unavailable",
+        f"There is no file at {path}.",
+        f"Perhaps you mean {path.parent / near[0]}"
+        if near
+        else f"See what is there: ls {shlex.quote(str(path.parent))}",
+    )
+
+
 def input_file(value):
     path = Path(value).expanduser()
     try:
         metadata = path.lstat()
     except OSError:
-        raise CapabilityError("input_unavailable") from None
-    valid = (
-        path.is_absolute(),
-        stat.S_ISREG(metadata.st_mode),
-        path.resolve() == path,
-        metadata.st_uid == os.geteuid(),
-        metadata.st_size <= MAXIMUM_ARTIFACT_BYTES,
+        raise missing_file(path) from None
+    refusals = (
+        (path.is_absolute(), "is not an absolute path", "Give the whole path."),
+        (
+            stat.S_ISREG(metadata.st_mode) and path.resolve() == path,
+            "is a directory, a symbolic link or another special file",
+            f"Give the file itself: {path.resolve()}",
+        ),
+        (
+            metadata.st_uid == os.geteuid(),
+            "belongs to another user",
+            "Copy it, then give the copy.",
+        ),
+        (
+            metadata.st_size <= MAXIMUM_ARTIFACT_BYTES,
+            "is larger than 512 MiB",
+            "Take only the sound, or cut it into parts, with ffmpeg.",
+        ),
     )
-    if not all(valid):
-        raise CapabilityError("invalid_input_file")
+    for accepted, reason, next_step in refusals:
+        if not accepted:
+            raise CapabilityError("invalid_input_file", f"{path} {reason}.", next_step)
     return path
 
 

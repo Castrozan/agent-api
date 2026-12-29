@@ -4,7 +4,6 @@ from dataclasses import asdict, replace
 from agent_api.catalog import (
     describe,
     requires_payment,
-    validate_input,
     validate_request,
 )
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError, canonical_json
@@ -22,20 +21,27 @@ def fingerprint_inputs(request):
         for name in ("path", "model_path")
         if name in request.input
     }
-    if request.input.get("provider") == "whisper-cpp" and "model_path" not in request.input:
+    if (
+        request.input.get("provider") == "whisper-cpp"
+        and "model_path" not in request.input
+    ):
         fingerprints["packaged_model"] = packaged_speech_model()
     return fingerprints
 
 
 def execution_charge(request):
     entry = describe(request.capability)
-    if entry["payment"] == "transcription_provider" and not requires_payment(entry, request):
+    if entry["payment"] == "transcription_provider" and not requires_payment(
+        entry, request
+    ):
         return 0
     return None if entry["payment"] != "none" else 0
 
 
-def failure_category(error):
-    return str(error) if isinstance(error, CapabilityError) else "execution_interrupted"
+def failure(error):
+    if not isinstance(error, CapabilityError):
+        error = CapabilityError("execution_interrupted")
+    return error.described()
 
 
 class CapabilityService:
@@ -44,7 +50,7 @@ class CapabilityService:
         self.executor = executor or WorkerExecutor()
 
     def run(self, operation_id, request):
-        validate_input(request)
+        validate_request(request)
         request = complete_request(self.directed(request))
         fingerprints = fingerprint_inputs(request)
         replay = self.replay(operation_id, request, fingerprints)
@@ -103,6 +109,6 @@ class CapabilityService:
             self.store.finish(
                 operation_id,
                 "failed",
-                {"error": failure_category(error), "charge_usd": None},
+                {**failure(error), "charge_usd": None},
             )
             raise
