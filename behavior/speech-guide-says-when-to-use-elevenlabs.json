@@ -1,0 +1,1 @@
+{"does":"The agent API has a speech guide that tells agents to use ElevenLabs for big work or when quality matters, and Kokoro when that is not required.","paths":["api/config/guides/speech.json"]}

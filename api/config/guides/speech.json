@@ -1,0 +1,29 @@
+{
+  "use": "Which voice provider to name, and how to write a line so that it sounds natural.",
+  "always": [
+    "Name the provider on every call. ElevenLabs is for big work or when quality matters; Kokoro is fine when that is not required.",
+    "Keep one provider, voice and model for all the lines of one piece, or the speaker changes between them.",
+    "Write for the ear: short sentences, with punctuation where the voice should pause.",
+    "Set --language pt-br for Brazilian Portuguese; en-us is used when it is left out.",
+    "Keep each call to 4,000 characters at most and split longer text between paragraphs."
+  ],
+  "styles": {
+    "quality": {
+      "use": "ElevenLabs: films, long narration, anything people will listen to closely.",
+      "advice": [
+        "Pick a voice first: media-speech voices --provider elevenlabs lists identifiers, names and preview links. Pass the identifier to --voice, not the name.",
+        "To direct the delivery, add --model eleven_v4 with --directions \"curious, then quietly determined\". Other models refuse directions.",
+        "ElevenLabs bills the account by use, so settle the words before you generate, and try one short line before a long script.",
+        "The full call: agent-api run speech.generate \"It started with a mountain.\" --provider elevenlabs --voice VOICE_ID --model eleven_v4 --directions \"curious, then quietly determined\""
+      ]
+    },
+    "ordinary": {
+      "use": "Kokoro: notices, drafts, tests and other lines where quality is not required.",
+      "advice": [
+        "It runs on this machine and needs no voice: each language has one set.",
+        "It takes no directions, so let the words and punctuation carry the tone."
+      ],
+      "example": "agent-api run speech.generate \"The meeting starts at noon\" --provider kokoro"
+    }
+  }
+}
