@@ -71,9 +71,10 @@ alone; a longer recording ends in `deadline_exceeded` unless `--timeout-seconds`
 Input files must be owned regular files with canonical absolute paths, at most 512 MiB. Their checksums participate in
 operation identity, so replacing a file at the same path conflicts with successful replay.
 
-Firecrawl provides cloud search and rendered-page extraction. Its documentation describes limited unauthenticated
-access; actual availability and rate limits remain upstream conditions. This adapter uses anonymous access only and does
-not read account credentials. Rate limits and failures never trigger an account-billed fallback.
+`web.search` asks Exa and turns to Parallel when Exa fails, is rate-limited or finds nothing; the result names the one
+that answered. `web.scrape` renders a page through Firecrawl. All three are used anonymously: the adapters read no account
+credentials, and rate limits and failures never trigger an account-billed fallback. Searches and page reads run beside
+the two long jobs allowed at one time.
 
 `image.generate` takes `prompt` and draws with the default provider. Write the prompt as a full caption:
 subject, setting, light, style, and any lettering in quotes. `provider` can name `google`, `gemini` or `chatgpt`

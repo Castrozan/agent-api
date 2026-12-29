@@ -5,6 +5,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import asdict
 
+from agent_api.configuration import is_quick
 from agent_api.contract import (
     CapabilityError,
     OperationRequest,
@@ -125,11 +126,14 @@ class OperationStore:
         if previous[1] != "succeeded":
             raise CapabilityError("operation_incomplete")
 
+    def long_jobs(self, connection):
+        rows = connection.execute(
+            "SELECT request FROM operations WHERE status = 'running'"
+        ).fetchall()
+        return sum(not is_quick(json.loads(row[0])["capability"]) for row in rows)
+
     def reserve(self, connection, operation_id, request, digest):
-        active = connection.execute(
-            "SELECT COUNT(*) FROM operations WHERE status = 'running'"
-        ).fetchone()[0]
-        if active >= 2:
+        if not is_quick(request.capability) and self.long_jobs(connection) >= 2:
             raise CapabilityError("capacity_exceeded")
         self.directory(operation_id).mkdir(mode=0o700)
         connection.execute(

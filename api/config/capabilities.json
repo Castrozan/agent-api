@@ -66,6 +66,7 @@
   },
   {
     "id": "web.extract",
+    "quick": true,
     "provider": "trafilatura",
     "description": "Fetch a page and extract its main text and links without a browser.",
     "example": "agent-api run web.extract https://docs.python.org/3/tutorial/",
@@ -529,9 +530,10 @@
   },
   {
     "id": "web.search",
-    "provider": "firecrawl",
-    "description": "Search the web through Firecrawl's limited anonymous access.",
-    "example": "agent-api run web.search \"crawl4ai documentation\" --limit 3",
+    "quick": true,
+    "provider": "exa",
+    "description": "Search the web and read what the best pages say: title, address, date and the passages that answer. Add site:docs.python.org to keep to one site.",
+    "example": "agent-api run web.search \"how do I limit concurrency in Python asyncio\"",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -556,6 +558,7 @@
   },
   {
     "id": "web.scrape",
+    "quick": true,
     "provider": "firecrawl",
     "description": "Extract rendered page Markdown through Firecrawl's limited anonymous access.",
     "example": "agent-api run web.scrape https://docs.python.org/3/tutorial/",

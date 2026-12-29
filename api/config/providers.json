@@ -75,6 +75,18 @@
       "documentation": "agent-api run toolbox.guide",
       "adapter": "toolbox.ToolboxProvider"
     },
+    "exa": {
+      "execution": "cloud",
+      "documentation": "https://exa.ai/docs/reference/exa-mcp",
+      "unauthenticated_access": "limited",
+      "adapter": "search.SearchProvider"
+    },
+    "parallel": {
+      "execution": "cloud",
+      "documentation": "https://docs.parallel.ai/integrations/mcp/search-mcp",
+      "unauthenticated_access": "limited",
+      "adapter": "search.SearchProvider"
+    },
     "firecrawl": {
       "execution": "cloud",
       "documentation": "https://docs.firecrawl.dev/",
@@ -88,6 +100,20 @@
     }
   },
   "jobs": {
+    "web.search": {
+      "default": [
+        "exa",
+        "parallel"
+      ],
+      "providers": {
+        "exa": {
+          "paid": false
+        },
+        "parallel": {
+          "paid": false
+        }
+      }
+    },
     "audio.transcribe": {
       "default": [
         "hex",

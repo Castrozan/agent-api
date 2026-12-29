@@ -7,12 +7,9 @@ class FirecrawlProvider:
         pass
 
     def execute(self, request, directory, operation_id):
-        action = "search" if request.capability == "web.search" else "scrape"
-        data = dict(request.input)
-        if action == "scrape":
-            data.update(formats=["markdown"], onlyMainContent=True)
+        data = {**request.input, "formats": ["markdown"], "onlyMainContent": True}
         with NetworkClient(request.timeout_seconds) as client:
-            result = client.json("POST", "https://api.firecrawl.dev/v2/" + action, data)
+            result = client.json("POST", "https://api.firecrawl.dev/v2/scrape", data)
         if result.get("success") is not True:
             raise CapabilityError("provider_failed")
         return result

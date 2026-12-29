@@ -180,3 +180,10 @@ def capability_registry():
                 entry["id"], entry["input_schema"]["required"]
             )
     return entries
+
+
+def is_quick(capability):
+    return any(
+        entry["id"] == capability and entry.get("quick", False)
+        for entry in capability_registry()
+    )
