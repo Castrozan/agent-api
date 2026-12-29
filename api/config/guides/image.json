@@ -29,6 +29,7 @@
         "Handwriting: prompt words alone give letters that look like a font, however \"messy\" you ask for them. This covers every price, menu and market sign a person would letter, even in neat capitals or marker on cardboard. Ask for the board or sign empty, \"a chalkboard with nothing written on it\", then write on it with agent-api run image.handwrite.",
         "In handwriting, keep to a few short words a line. Read the result letter by letter as a stranger would: a 7 can pass for a Y. Another seed writes it afresh.",
         "Do not let a model redraw the picture after the handwriting is on it: it tidies the letters back into a font.",
+        "Price cards at a market stall: --material felt --layout price-card, with the lines \"MANGA\" and \"3 por 10\". Real vendors write the name in capitals across the card and the price two to three times taller, all with one fat pen, and fill the card. Try --writer qb156 when a number is hard to read.",
         "Only lettering made by a trade, such as neon, metal, vinyl or print, may come from the prompt. Say how it was made, or it comes out flat and perfect like type on a screen.",
         "Carved or metal: \"raised brass letters with visible depth, screws and tarnish, each casting a small shadow\".",
         "Sticker: \"vinyl decal with a peeling corner and fine bubbles\".",

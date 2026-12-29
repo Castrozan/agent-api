@@ -8,6 +8,7 @@ THINNEST_LINE = 3.4
 MATERIALS = {
     "chalk": {"width": 0.066, "colour": (222, 219, 209), "cover": 0.84},
     "paint": {"width": 0.135, "colour": (112, 26, 27), "cover": 0.95},
+    "felt": {"width": 0.078, "colour": (24, 24, 30), "cover": 0.93},
     "marker": {"width": 0.06, "colour": (28, 28, 34), "cover": 0.92},
 }
 
@@ -32,11 +33,22 @@ def surface_size(corners):
     return max(8, round(width * scale)), max(8, round(height * scale))
 
 
-def lay_out(lines, width, height, random):
+def price_scales(spans, prices, width, height, random):
+    prices = np.array(prices)
+    names = max((~prices).sum(), 1)
+    share = np.where(prices, 0.6 / max(prices.sum(), 1), min(0.27, 0.54 / names))
+    scales = np.minimum(0.86 * width / spans[:, 0], share * height / spans[:, 1])
+    scales *= random.uniform(0.96, 1.0, len(spans))
+    return scales * min(1.12, 0.88 * height / (scales * spans[:, 1]).sum())
+
+
+def lay_out(lines, width, height, random, prices=None):
     boxes = [np.concatenate(line) for line in lines]
     spans = np.array([np.ptp(box, axis=0) for box in boxes])
     usual = min(0.84 * width / np.median(spans[:, 0]), 0.62 * height / spans[:, 1].sum())
     scales = [min(usual * random.uniform(0.94, 1.12), 0.86 * width / span[0]) for span in spans]
+    if prices:
+        scales = np.minimum(price_scales(spans, prices, width, height, random), 0.92 * width / spans[:, 0])
     gap = (height - sum(s * span[1] for s, span in zip(scales, spans))) / (len(lines) + 1)
     y, placed = gap, []
     for line, box, span, scale in zip(lines, boxes, spans, scales):
@@ -48,7 +60,8 @@ def lay_out(lines, width, height, random):
             points[:, 1] += points[:, 0] * slope
             placed.append(points + [x, y])
         y += span[1] * scale + gap
-    return placed, float(np.median([s * span[1] for s, span in zip(scales, spans)]))
+    heights = [s * span[1] for s, span in zip(scales, spans)]
+    return placed, float(max(heights) if prices else np.median(heights))
 
 
 def noise(random, shape, blur):
@@ -56,7 +69,7 @@ def noise(random, shape, blur):
     return field / field.std()
 
 
-def press_stroke(pressure, points, width, random):
+def press_stroke(pressure, points, width, random, chisel=False):
     steps = np.hypot(*np.diff(points, axis=0).T)
     points = points[np.r_[True, steps > 0]]
     if len(points) < 2:
@@ -71,6 +84,9 @@ def press_stroke(pressure, points, width, random):
     ending = np.clip((length[-1] - along) / min(width * 2, length[-1] * 0.3 + 1), 0, 1)
     force = (1 + 0.22 * np.sin(angle) + 0.16 * drift) * (0.45 + 0.55 * ending)
     widths = width * (1 + 0.18 * np.abs(np.sin(angle - 0.6)) + 0.08 * drift) * (0.7 + 0.3 * ending)
+    if chisel:
+        widths = width * (0.5 + 0.75 * np.abs(np.sin(angle + 0.75)) + 0.06 * drift)
+        force = 1 + 0.12 * drift
     rows, columns = pressure.shape
     for (x, y), push, wide in zip(path[::2], force[::2], widths[::2]):
         reach = int(wide) + 2
@@ -88,7 +104,7 @@ def press_stroke(pressure, points, width, random):
 def ink_layer(strokes, shape, material, width, random):
     pressure = np.zeros(shape)
     for stroke in strokes:
-        press_stroke(pressure, stroke, width, random)
+        press_stroke(pressure, stroke, width, random, material == "felt")
     if material == "chalk":
         tooth = 0.75 * noise(random, shape, 1.5) + 0.45 * noise(random, shape, 4)
         ink = np.clip((pressure * 1.75 - 0.95 - 0.55 * tooth) * 1.7, 0, 1) * (pressure > 0.05)
@@ -102,9 +118,9 @@ def ink_layer(strokes, shape, material, width, random):
     return np.clip((pressure * 2.4 - 0.7 - edge) * 2.5, 0, 1) * MATERIALS[material]["cover"]
 
 
-def write_on(picture, corners, lines, material, colour, random):
+def write_on(picture, corners, lines, material, colour, random, prices=None):
     width, height = surface_size(corners)
-    strokes, letter = lay_out(lines, width, height, random)
+    strokes, letter = lay_out(lines, width, height, random, prices)
     shrink = LONG_SIDE / max(np.ptp(np.array(corners, float), axis=0).max(), 1)
     line = max(letter * MATERIALS[material]["width"], THINNEST_LINE * shrink)
     ink = ink_layer(strokes, (height, width), material, line, random)

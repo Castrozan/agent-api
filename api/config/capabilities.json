@@ -399,10 +399,19 @@
           "enum": [
             "chalk",
             "paint",
-            "marker"
+            "marker",
+            "felt"
           ],
           "default": "chalk",
-          "description": "What the words are written with."
+          "description": "What the words are written with. Felt is the fat chisel pen of market price cards."
+        },
+        "layout": {
+          "enum": [
+            "lines",
+            "price-card"
+          ],
+          "default": "lines",
+          "description": "price-card writes as street vendors do: the name across the card, the price two to three times taller, a small underlined word between numbers. Give it lines such as MANGA and 3 por 10."
         },
         "colour": {
           "type": "string",

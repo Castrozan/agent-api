@@ -3,6 +3,14 @@ from agent_api.contract import CapabilityError
 from agent_api.suggestions import closest
 
 
+REAL_THING = (
+    "First look at the real thing. Before making any picture, video, sound, sound effect or voice, "
+    "find several real examples of it online, from the same place and trade, and study them closely. For photos, Flickr search opens without a robot check. "
+    "Write down what they share that you would not have guessed, make yours match, "
+    "then compare the two side by side. References are for study: do not copy them into the result."
+)
+
+
 def guide_names():
     return sorted(path.stem for path in (config_directory() / "guides").glob("*.json"))
 
@@ -13,7 +21,9 @@ def load_guide(name):
 
 def guide_command(capability_id):
     name = capability_id.split(".")[0]
-    return f"agent-api guide {name}" if name in guide_names() else None
+    if name in guide_names():
+        return f"agent-api guide {name}"
+    return "agent-api guide" if name in ("film", "movie", "video") else None
 
 
 def unknown(kind, word, names, command):
@@ -36,7 +46,7 @@ def bullets(lines):
 
 def list_guides():
     guides = {name: load_guide(name)["use"] for name in guide_names()}
-    return f"Guides to better results:\n{rows(guides)}\n\nRead one: agent-api guide NAME"
+    return f"{REAL_THING}\n\nGuides to better results:\n{rows(guides)}\n\nRead one: agent-api guide NAME"
 
 
 def guide_text(topic, style=None):
@@ -49,6 +59,7 @@ def guide_text(topic, style=None):
     if style is None:
         parts = [
             guide["use"],
+            REAL_THING,
             "Always:\n" + bullets(guide["always"]),
             "Styles:\n" + rows({key: entry["use"] for key, entry in styles.items()}),
             f"Then read your style: agent-api guide {name} STYLE",
@@ -59,6 +70,7 @@ def guide_text(topic, style=None):
     entry = styles[style]
     parts = [
         f"{style}: {entry['use']}",
+        REAL_THING,
         "Always:\n" + bullets(guide["always"]),
         f"For {style}:\n" + bullets(entry["advice"]),
     ]

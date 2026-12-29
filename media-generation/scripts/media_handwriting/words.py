@@ -69,17 +69,43 @@ def mark_strokes(strokes, letters, mark, random):
     return placed
 
 
-def write_line(module, pen, text, writer, seed, random):
+def has_price(text):
+    return any(character.isdigit() for character in text)
+
+
+def between_prices(strokes, tall, random):
+    ink = np.concatenate(strokes)
+    size = 0.5 * np.ptp(tall[:, 1]) / max(np.ptp(ink[:, 1]), 1e-6)
+    size = min(size, 0.7)
+    middle = (tall[:, 1].min() + tall[:, 1].max()) / 2
+    small = [(stroke - ink.mean(0)) * size + [0, middle] for stroke in strokes]
+    ink = np.concatenate(small)
+    left, right = ink[:, 0].min(), ink[:, 0].max()
+    bottom, high = ink[:, 1].max(), np.ptp(ink[:, 1])
+    reach = np.linspace(left - 0.05 * (right - left), right + 0.12 * (right - left), 4)
+    under = np.stack([reach, bottom + high * np.array([0.34, 0.31, 0.27, 0.25])], 1)
+    return [*small, under + random.normal(0, 0.02 * high, (4, 2))]
+
+
+def write_line(module, pen, text, writer, seed, random, price_card=False):
     parts = [split_marks(word) for word in text.split()]
     written = pen.write(" ".join(letters for letters, _ in parts), writer, temperature=0.3, seed=seed)
     if len(written) != len(parts) or not all(len(points) for points in written):
         raise HandwritingError(f"The pen did not finish {text!r}: try another seed.")
+    words = text.split()
+    tall = None
+    if price_card and has_price(text):
+        tall = np.concatenate([
+            points[:, :2].astype(float) for points, word in zip(written, words) if has_price(word)
+        ])
     placed, x = [], 0.0
-    for points, (letters, marks) in zip(written, parts):
+    for points, (letters, marks), word in zip(written, parts, words):
         strokes = [points[a:b, :2].astype(float) for a, b in module.strokes(points)]
         for mark in marks:
             strokes += mark_strokes(strokes, letters, mark, random)
+        if tall is not None and not has_price(word):
+            strokes = between_prices(strokes, tall, random)
         ink = np.concatenate(strokes)
         placed += [stroke + [x - ink[:, 0].min(), 0] for stroke in strokes]
-        x += np.ptp(ink[:, 0]) + 0.13
+        x += np.ptp(ink[:, 0]) + (0.06 if price_card else 0.13)
     return placed

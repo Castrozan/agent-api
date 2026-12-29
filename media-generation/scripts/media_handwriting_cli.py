@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from media_handwriting.surface import write_on
-from media_handwriting.words import HandwritingError, load_pen, write_line
+from media_handwriting.words import HandwritingError, has_price, load_pen, write_line
 from PIL import Image, UnidentifiedImageError
 
 
@@ -23,13 +23,15 @@ def handwrite(request, output):
     random = np.random.default_rng(request["seed"])
     with Image.open(request["path"]) as source:
         picture = np.asarray(source.convert("RGB"), float)
+    price_card = request.get("layout") == "price-card"
     lines = [
-        write_line(module, pen, text, request["writer"], request["seed"] + number, random)
+        write_line(module, pen, text, request["writer"], request["seed"] + number, random, price_card)
         for number, text in enumerate(request["lines"])
     ]
     colour = request.get("colour")
     colour = [int(colour[i : i + 2], 16) for i in (1, 3, 5)] if colour else None
-    result = write_on(picture, request["corners"], lines, request["material"], colour, random)
+    prices = [has_price(text) for text in request["lines"]] if price_card else None
+    result = write_on(picture, request["corners"], lines, request["material"], colour, random, prices)
     Image.fromarray(result).save(output, "PNG")
     return {"status": "succeeded", "writer": request["writer"], "seed": request["seed"]}
 
