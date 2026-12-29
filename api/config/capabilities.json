@@ -355,6 +355,84 @@
     }
   },
   {
+    "id": "image.handwrite",
+    "provider": "handwriting",
+    "description": "Write words on a blank surface in a picture, in a real person's handwriting: image models draw lettering that looks like a font. Draw the picture first with the board or sign empty, then give the surface's four corners.",
+    "example": "agent-api run image.handwrite bakery.png --lines '[\"Fresh\", \"bread\", \"7am\"]' --corners '[[162, 609], [537, 585], [606, 958], [203, 1052]]' --material chalk",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "The picture, with the surface left blank."
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "\\S"
+          },
+          "description": "The words, one text for each line, one to three words each."
+        },
+        "corners": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "The surface's corners in pixels, as the reader sees it: top left, top right, bottom right, bottom left."
+        },
+        "material": {
+          "enum": [
+            "chalk",
+            "paint",
+            "marker"
+          ],
+          "default": "chalk",
+          "description": "What the words are written with."
+        },
+        "colour": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Such as #701a1b; each material has its own when left out."
+        },
+        "writer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "default": "7xyrl",
+          "description": "Whose hand: 7xyrl prints loosely, qb156 joins some letters, uv840 writes joined-up."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 11,
+          "description": "Another number writes the words afresh, when a letter is hard to read."
+        }
+      },
+      "required": [
+        "path",
+        "lines",
+        "corners"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "id": "speech.generate",
     "provider": "media",
     "description": "Speak a voice line or narration: give the text and name the provider.",

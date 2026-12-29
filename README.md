@@ -82,6 +82,11 @@ instead: the result then has status `browser_needed` and lists the steps for the
 site, in the user's own signed-in browser. Without a named provider the
 default order is tried, and a site in it returns the browser steps. Every result names its provider.
 
+`image.handwrite` writes words on a blank surface in a picture, such as a chalkboard or a sign, in one of 1,192
+real people's handwriting, because image models draw lettering that looks like a font. It takes the picture, the
+lines and the surface's four corners in pixels, runs on the machine with
+[PenGPT](https://github.com/greydanus/pengpt) and costs nothing. Accents and `$` are added as extra strokes.
+
 `agent-api guide` lists the guides to better results. `agent-api guide image` gives the rules for every picture and the
 styles; `agent-api guide image photo` adds the advice for one style, such as the lens, grain and glare that make a photo
 look taken rather than rendered. A guide is one file, `api/config/guides/NAME.json`, with `use`, `always` and `styles`.

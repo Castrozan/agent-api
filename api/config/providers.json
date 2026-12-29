@@ -60,6 +60,11 @@
       "documentation": "media-image providers; media-speech providers; media-movie schema",
       "adapter": "media.MediaProvider"
     },
+    "handwriting": {
+      "execution": "local",
+      "documentation": "https://github.com/greydanus/pengpt",
+      "adapter": "handwriting.HandwritingProvider"
+    },
     "film": {
       "execution": "local",
       "documentation": "media-film --help",

@@ -7,6 +7,7 @@
 let
   python = pkgs.python312.withPackages (import ./python-packages.nix);
   mediaDirectory = ../media-generation;
+  handwriting = import (mediaDirectory + /handwriting-package.nix) { inherit pkgs; };
   image = import (mediaDirectory + /image-package.nix) { inherit pkgs; };
   movie = import (mediaDirectory + /movie-package.nix) { inherit pkgs; };
   speech = import (mediaDirectory + /speech-package.nix) { inherit pkgs; };
@@ -24,6 +25,7 @@ let
     whisper
     pkgs.pandoc
     film
+    handwriting
     image
     movie
     speech

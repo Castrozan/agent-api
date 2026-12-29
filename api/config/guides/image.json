@@ -4,10 +4,12 @@
     "Write full sentences: open with the medium, then the subject and what it does, the place, the light with its direction, and the framing with small details. Skip praise words such as \"masterpiece\". What you leave out, the model fills in with its own habit.",
     "Give each thing its own place: \"four separate small bowls: one of white rice, one of farofa\", not a list of foods.",
     "Think the scene through as a real place, then write it down: where each thing stands, what must stay clear, and how the action is really done. \"The chalkboard stands against the wall to the left, the doorway clear\"; \"she stands on the platform, the tracks behind her beyond its edge\"; \"it laps with its tongue, chin just above the water\".",
+    "Small deliberate imperfections are what make a realistic picture believed. Give it two to four, each with a cause: a smear from a sleeve, a letter squeezed to fit, one dim tube, a worn step. They are flaws of the world, never of anatomy, objects or perspective.",
+    "When long things such as poles, straps and handles pass near a face or hand, say their whole path: \"the straight pole is visible in open air beside her head, clear of her hair and face\".",
     "Name what makes a place or an animal itself: the landmark, the building, the markings. A city's or species' name alone gives a generic one.",
     "Put exact lettering in quotes and say where it sits and how it was made. Say that other walls and labels are bare, or the model adds gibberish text.",
     "Ask for a mood effect, such as mist, steam or glow, in a measured amount: \"a faint trace of mist far behind\".",
-    "Look at the picture at full size: faces, hands and lettering, then whether the scene makes sense. Is a door blocked, is someone standing where nobody would, does the body do what it should? Change the words that caused a fault and draw again."
+    "Look at the picture at full size: faces, hands and lettering, then whether the scene makes sense. Is a door blocked, is someone standing where nobody would, does the body do what it should? Change only the words that caused a fault, keep all the others, draw again, and check everything afresh: a new draw can bring back an old fault."
   ],
   "styles": {
     "photo": {
@@ -17,20 +19,23 @@
         "Say what is in focus and what is not. At night the inside of a shop behind the subject should melt into blur.",
         "Ask for the flaws of a real picture: visible film grain, slight lens softness at the edges, glare on wet glass, light bleeding around lamps, a little motion blur.",
         "Match them to the scene: coarse grain and blur at night, fine grain and clean edges in daylight.",
-        "Say candid or handheld, and add signs of use: a worn step, crumbs, a used spoon."
+        "Say candid or handheld, and add signs of use: a worn step, crumbs, a used spoon.",
+        "Describe an animal's markings by body part and its pose by what it is doing: \"on the back and flanks every marking is a broken black ring with a tawny centre; only the face, legs and belly carry solid spots\"."
       ]
     },
     "sign": {
       "use": "Shop fronts, chalkboards, neon and any scene where real lettering is seen.",
       "advice": [
-        "Say how the letters were made, or they come out flat and perfect like type on a screen.",
-        "Paint: \"hand-brushed cream paint, strokes uneven, faded and flaking, wood grain showing through the letters\".",
+        "Handwriting: prompt words alone give letters that look like a font, however \"messy\" you ask for them. Ask for the board or sign empty, \"a chalkboard with nothing written on it\", then write on it with agent-api run image.handwrite.",
+        "In handwriting, keep to a few short words a line. Read the result letter by letter as a stranger would: a 7 can pass for a Y. Another seed writes it afresh.",
+        "Do not let a model redraw the picture after the handwriting is on it: it tidies the letters back into a font.",
+        "Lettering made by a trade can come from the prompt. Say how it was made, or it comes out flat and perfect like type on a screen.",
         "Carved or metal: \"raised brass letters with visible depth, screws and tarnish, each casting a small shadow\".",
-        "Sticker: \"vinyl decal with a peeling corner and fine bubbles\". Chalk: \"smudged chalk with half-erased marks\".",
+        "Sticker: \"vinyl decal with a peeling corner and fine bubbles\".",
         "Neon: \"glass tubes with visible bends and brackets, uneven glow, red halo bleeding into wet glass\".",
         "Keep each text short and add the advice of the photo style."
       ],
-      "example": "Candid 35mm film photograph of a small neighbourhood bakery on a rainy evening, taken handheld from across the street at f/2, ISO 1600. Above the door an old wooden sign reads \"PÃO QUENTE\" in hand-brushed cream paint, the strokes uneven, faded and flaking, wood grain showing through the letters. A chalkboard by the entrance reads \"Fresh bread 7am\" in smudged chalk. Focus on the sign and doorway, the interior soft and out of focus, warm light blooming through the wet glass, visible film grain, slight lens softness at the edges, wet cobblestones. The walls are otherwise bare."
+      "example": "Candid 35mm film photograph of a small neighbourhood bakery on a rainy evening, handheld at f/2, ISO 1600. Above the door hangs an old plank sign, its cream paint worn and completely blank. The doorway is clear. To the left, under the shop window, an empty chalkboard leans against the wall, with nothing written on it, only the grey dust of wiped chalk. Focus on the board, the interior soft and out of focus, warm light blooming through the wet glass, visible film grain, slight lens softness at the edges, wet cobblestones. The walls are otherwise bare."
     },
     "anime": {
       "use": "Anime and drawn-film stills.",
@@ -42,7 +47,7 @@
         "Say what each hand holds and how: \"holding the umbrella's wooden handle with one hand\".",
         "Leave out photo words such as lens, grain and ISO."
       ],
-      "example": "Hand-painted 1990s anime film still, medium shot from the waist up of a teenage girl under a red umbrella, holding its wooden handle with one hand, at a small rural train station at dusk after rain. Clean confident line art, simple cel shading with two tones, large clear symmetrical eyes, small nose and mouth, calm expression. Painted gouache background, softer than the character: railway tracks, a glowing vending machine, huge clouds lit pink."
+      "example": "Hand-painted 1990s anime film still, medium shot from the waist up of a teenage girl waiting on the raised concrete platform of a small rural train station at dusk after rain. She holds a red umbrella out to her side: her raised right hand grips its wooden handle beside her shoulder, and the whole straight pole is visible in the open air to the left of her head, well clear of her hair and face, rising to the middle of the red canopy, which tilts over her. Nothing crosses her face. Behind her the platform ends at a yellow safety line, and the railway tracks run lower down, beyond that edge. A glowing vending machine stands against the station wall. Clean confident line art, simple cel shading with two tones, large clear symmetrical eyes, small nose and mouth, calm expression. Painted gouache background, softer than the character, huge clouds lit pink."
     },
     "illustration": {
       "use": "Watercolour, posters, prints and concept art.",

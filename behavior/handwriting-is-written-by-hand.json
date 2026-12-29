@@ -1,0 +1,1 @@
+{"does":"Words written by hand in a picture, on a chalkboard or a sign, come from real people's handwriting through image.handwrite: image models draw them like a font, which does not look real. The default hand is the one the owner chose.","paths":["api/config/capabilities.json","api/config/guides/image.json","media-generation/scripts/media_handwriting/words.py"]}
