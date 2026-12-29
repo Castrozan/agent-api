@@ -1,0 +1,181 @@
+{
+  "providers": {
+    "scrapy": {
+      "execution": "local",
+      "documentation": "https://docs.scrapy.org/",
+      "adapter": "crawling.CrawlingProvider"
+    },
+    "trafilatura": {
+      "execution": "local",
+      "documentation": "https://trafilatura.readthedocs.io/",
+      "adapter": "web.WebProvider"
+    },
+    "http": {
+      "execution": "local",
+      "documentation": "https://www.python-httpx.org/",
+      "adapter": "web.WebProvider"
+    },
+    "yt-dlp": {
+      "execution": "local",
+      "documentation": "https://github.com/yt-dlp/yt-dlp",
+      "adapter": "downloading.DownloadProvider"
+    },
+    "ffmpeg": {
+      "execution": "local",
+      "documentation": "https://ffmpeg.org/documentation.html",
+      "adapter": "processing.ProcessingProvider"
+    },
+    "hex": {
+      "execution": "local",
+      "documentation": "https://github.com/anomalyco/hex",
+      "adapter": "processing.ProcessingProvider"
+    },
+    "elevenlabs": {
+      "execution": "cloud",
+      "documentation": "https://elevenlabs.io/docs/api-reference/speech-to-text/convert",
+      "credential": {
+        "variable": "ELEVENLABS_API_KEY",
+        "file": "elevenlabs-api-key"
+      }
+    },
+    "gemini": {
+      "execution": "cloud",
+      "documentation": "https://ai.google.dev/gemini-api/docs/transcribe",
+      "credential": {
+        "variable": "GEMINI_API_KEY",
+        "file": "gemini-api-key"
+      }
+    },
+    "whisper-cpp": {
+      "execution": "local",
+      "documentation": "https://github.com/ggml-org/whisper.cpp"
+    },
+    "pandoc": {
+      "execution": "local",
+      "documentation": "https://pandoc.org/MANUAL.html",
+      "adapter": "processing.ProcessingProvider"
+    },
+    "media": {
+      "execution": "local_and_cloud",
+      "documentation": "media-image providers; media-speech providers; media-movie schema",
+      "adapter": "media.MediaProvider"
+    },
+    "film": {
+      "execution": "local",
+      "documentation": "media-film --help",
+      "adapter": "film.FilmProvider"
+    },
+    "model-sheet": {
+      "execution": "local",
+      "documentation": "model-sheet --map",
+      "adapter": "model_sheet.ModelSheetProvider"
+    },
+    "toolbox": {
+      "execution": "local",
+      "documentation": "agent-api run toolbox.guide",
+      "adapter": "toolbox.ToolboxProvider"
+    },
+    "firecrawl": {
+      "execution": "cloud",
+      "documentation": "https://docs.firecrawl.dev/",
+      "unauthenticated_access": "limited",
+      "adapter": "firecrawl.FirecrawlProvider"
+    },
+    "systemd": {
+      "execution": "local_and_remote",
+      "documentation": "https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html",
+      "adapter": "compute.ComputeProvider"
+    }
+  },
+  "jobs": {
+    "audio.transcribe": {
+      "default": [
+        "hex",
+        "whisper-cpp"
+      ],
+      "providers": {
+        "hex": {
+          "paid": false,
+          "command": "hex"
+        },
+        "whisper-cpp": {
+          "paid": false,
+          "selected_by": "model_path"
+        },
+        "elevenlabs": {
+          "paid": true,
+          "approved": true
+        },
+        "gemini": {
+          "paid": false
+        }
+      }
+    },
+    "speech.generate": {
+      "default": [
+        "kokoro"
+      ],
+      "language": "en-us",
+      "providers": {
+        "kokoro": {
+          "paid": false,
+          "voices": {
+            "en-us": "af_heart",
+            "pt-br": "pf_dora"
+          }
+        },
+        "elevenlabs": {
+          "paid": true,
+          "approved": true
+        }
+      }
+    },
+    "image.generate": {
+      "default": [
+        "local",
+        "gemini"
+      ],
+      "providers": {
+        "local": {
+          "paid": false
+        },
+        "google": {
+          "paid": false,
+          "site": {
+            "address": "https://www.google.com/",
+            "first": " Press its 'Create images' button; the message box then says 'Describe your idea', and the 'AI Mode' button beside it sends.",
+            "seconds": 10,
+            "finished": "The reply holds an image whose alternative text is 'AI generated image'."
+          }
+        },
+        "gemini": {
+          "paid": false,
+          "site": {
+            "address": "https://gemini.google.com/app",
+            "seconds": 20,
+            "finished": "The reply says the image is ready and the page holds an image about 1024 pixels wide. The send button appears once the box has text; do not confuse it with the button that adds files."
+          }
+        },
+        "chatgpt": {
+          "paid": false,
+          "site": {
+            "address": "https://chatgpt.com/",
+            "seconds": 60,
+            "finished": "The page holds an image whose alternative text starts with 'Generated image'. If two are offered, take one and leave the comparison unanswered."
+          }
+        }
+      }
+    },
+    "movie.generate": {
+      "providers": {
+        "kokoro": {
+          "paid": false
+        },
+        "elevenlabs": {
+          "paid": true,
+          "approved": true
+        }
+      }
+    }
+  }
+}

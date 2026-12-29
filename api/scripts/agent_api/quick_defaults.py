@@ -1,12 +1,11 @@
 import os
-import shutil
 from dataclasses import replace
 from pathlib import Path
 
+from agent_api.configuration import default_provider, job_settings, provider_settings
 from agent_api.contract import CapabilityError
 
 SPEECH_MODEL_VARIABLE = "AGENT_API_SPEECH_MODEL"
-KOKORO_VOICES = {"en-us": "af_heart", "pt-br": "pf_dora"}
 
 
 def packaged_speech_model():
@@ -17,19 +16,18 @@ def packaged_speech_model():
 
 
 def complete_speech(chosen):
-    provider = chosen.get("provider", "kokoro")
-    language = chosen.get("language", "en-us")
-    voice = chosen.get("voice")
-    if voice is None and provider == "kokoro":
-        voice = KOKORO_VOICES[language]
+    capability = "speech.generate"
+    provider = chosen.get("provider") or default_provider(capability, chosen)
+    language = chosen.get("language", job_settings(capability)["language"])
+    voices = provider_settings(capability, provider).get("voices", {})
+    voice = chosen.get("voice", voices.get(language))
     if voice is None:
         raise CapabilityError("voice_required")
     return {**chosen, "provider": provider, "language": language, "voice": voice}
 
 
 def complete_transcription(chosen):
-    whisper = "model_path" in chosen or shutil.which("hex") is None
-    return {"provider": "whisper-cpp" if whisper else "hex", **chosen}
+    return {"provider": default_provider("audio.transcribe", chosen), **chosen}
 
 
 def complete_request(request):

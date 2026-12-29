@@ -1,1 +1,1 @@
-{"does":"Gemini transcribes without a payment step: it is free on a key without billing, and agents should meet no block or added friction where nothing can be billed.","paths":["api/scripts/agent_api/catalog.py","api/scripts/agent_api/catalogs/local.py"]}
+{"does":"Gemini transcribes without a payment step: it is free on a key without billing, and agents should meet no block or added friction where nothing can be billed.","paths":["api/config/providers.json","api/scripts/agent_api/catalog.py"]}

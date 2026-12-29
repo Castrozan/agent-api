@@ -1,8 +1,10 @@
 import json
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
-from agent_api.browser_images import FALLBACK_SITE, SITES, browser_image
+from agent_api.browser_images import browser_image
+from agent_api.configuration import job_settings, provider_settings
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError
 from agent_api.files import file_digest, input_file, write_json
 from agent_api.providers.processing import run_tool, tool
@@ -50,15 +52,25 @@ class MediaProvider:
     def execute(self, request, directory, operation_id):
         if request.capability != "image.generate":
             return self.run_media(request, directory, operation_id)
+        return self.draw_image(request, directory, operation_id)
+
+    def draw_image(self, request, directory, operation_id):
         chosen = request.input
-        if chosen.get("provider") in SITES:
-            return browser_image(chosen["provider"], chosen)
-        try:
-            return self.run_media(request, directory, operation_id)
-        except CapabilityError as error:
-            if "provider" in chosen:
-                raise
-            return browser_image(FALLBACK_SITE, chosen, str(error))
+        names = (
+            [chosen["provider"]]
+            if "provider" in chosen
+            else job_settings("image.generate")["default"]
+        )
+        failure = None
+        for name in names:
+            if "site" in provider_settings("image.generate", name):
+                return browser_image(name, chosen, failure and str(failure))
+            try:
+                named = replace(request, input={**chosen, "provider": name})
+                return self.run_media(named, directory, operation_id)
+            except CapabilityError as error:
+                failure = error
+        raise failure
 
     def run_media(self, request, directory, operation_id):
         command = media_command(request, directory, operation_id)

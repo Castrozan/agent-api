@@ -116,7 +116,7 @@ EXPLANATIONS = {
     "media_operation_failed": ("The media program did not finish the job.", INSPECT),
     "missing_credentials": (
         "This service has no key on this machine.",
-        "Leave out --provider to use the free one, or ask the owner for a key.",
+        "Leave out --provider to use the owner's choice, or ask the owner for a key.",
     ),
     "model_path_requires_whisper_cpp": (
         "Only whisper-cpp takes --model-path.",

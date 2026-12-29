@@ -1,7 +1,8 @@
 import time
 from dataclasses import asdict, replace
 
-from agent_api.catalog import describe, validate_request
+from agent_api.catalog import describe, named_providers, validate_request
+from agent_api.configuration import job_settings, provider_settings
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError, canonical_json
 from agent_api.directives import DirectiveStore
 from agent_api.files import file_digest, input_file, write_json
@@ -26,12 +27,13 @@ def fingerprint_inputs(request):
 
 
 def execution_charge(request):
-    entry = describe(request.capability)
-    if entry["payment"] == "transcription_provider" and request.input.get(
-        "provider"
-    ) not in ("elevenlabs", "gemini"):
-        return 0
-    return None if entry["payment"] != "none" else 0
+    names = named_providers(request) or job_settings(request.capability).get(
+        "default", []
+    )
+    paid = any(
+        provider_settings(request.capability, name).get("paid") for name in names
+    )
+    return None if paid else 0
 
 
 def failure(error):

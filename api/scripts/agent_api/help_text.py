@@ -40,18 +40,9 @@ def summary(description):
     return description[:end].rstrip(".")
 
 
-def price(entry):
-    return {
-        "none": "free",
-        "provider_plan": "paid, needs --allow-paid",
-        "speech_provider": "free, except ElevenLabs voices, billed to the account",
-    }.get(entry["payment"], "free, except its cloud providers, which need --allow-paid")
-
-
 def capability_lines():
     return "\n".join(
         f"  {entry['example']}  # {summary(entry['description'])}"
-        + (" (paid)" if entry["payment"] == "provider_plan" else "")
         for entry in capabilities()
     )
 
@@ -62,7 +53,7 @@ def overview():
 
 def discovered(entries):
     return "\n\n".join(
-        f"{entry['id']} ({price(entry)})\n  {entry['description']}\n  {entry['example']}"
+        f"{entry['id']} ({entry['price']})\n  {entry['description']}\n  {entry['example']}"
         for entry in entries
     )
 
@@ -113,7 +104,7 @@ def capability_help(entry):
     def table(some):
         return "\n".join(f"  {name:<{width}}  {notes}".rstrip() for name, notes in some)
 
-    parts = [f"{entry['description']} ({price(entry)})", f"  {entry['example']}"]
+    parts = [f"{entry['description']} ({entry['price']})", f"  {entry['example']}"]
     parts.append(f"usage: {usage}")
     if arguments:
         parts.append("Arguments:\n" + table(arguments))

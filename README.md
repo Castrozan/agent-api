@@ -47,7 +47,7 @@ listed in the capability schema; PDF conversion is not included. yt-dlp's site s
 require authentication or a JavaScript runtime. This API does not import browser cookies. A site that turns a download
 away gives `download_refused`; any other failure, a wrong address included, gives `download_failed`.
 
-Quick jobs need one input. `speech.generate` takes `text` and speaks it with the free local Kokoro voice in `en-us`
+Quick jobs need one input. `speech.generate` takes `text` and speaks it with the default provider and its configured voice in `en-us`
 unless `provider`, `language` or `voice` says otherwise; ElevenLabs needs a `voice`. `download.media` takes `url` and
 joins the best picture up to `max_height`, 1080 by default, with the best sound. `download.subtitles` takes `url` and
 returns the captions as text and VTT, preferring written subtitles to automatic ones, in `language` or `en`.
@@ -60,7 +60,7 @@ can use `auto`. The WAV is retained. A Hex refusal ends in Hex's own code, such 
 provider.
 
 Two cloud services answer when `provider` names them: `gemini` runs Gemini Transcribe 1, free on a key without billing,
-and `elevenlabs` runs Scribe v3, which is paid and needs `--allow-paid`. Both return text, word times, SRT and speaker
+and `elevenlabs` runs Scribe v3, which is paid and approved. Both return text, word times, SRT and speaker
 labels; Gemini labels speakers only up to 15 minutes. They read `GEMINI_API_KEY` or `ELEVENLABS_API_KEY`, or the files
 `gemini-api-key` and `elevenlabs-api-key` in `~/.secrets`. The service's reply is retained as `provider-reply.json`.
 
@@ -74,15 +74,24 @@ Firecrawl provides cloud search and rendered-page extraction. Its documentation 
 access; actual availability and rate limits remain upstream conditions. This adapter uses anonymous access only and does
 not read account credentials. Rate limits and failures never trigger an account-billed fallback.
 
-`image.generate` takes `prompt` and draws with a free model on this machine. Write the prompt as a full caption:
+`image.generate` takes `prompt` and draws with the default provider. Write the prompt as a full caption:
 subject, setting, light, style, and any lettering in quotes. `provider` can name `google`, `gemini` or `chatgpt`
 instead: the result then has status `browser_needed` and lists the steps for the calling agent to make the image on that
-site, in the user's own signed-in browser. Without a named provider the machine draws first, and the browser steps are
-returned only when it cannot. Every result names its provider.
+site, in the user's own signed-in browser. Without a named provider the
+default order is tried, and a site in it returns the browser steps. Every result names its provider.
 
-A new provider that bills per use needs the owner's approval before it is added. ElevenLabs voices are approved, so
-naming `elevenlabs` in `speech.generate` or in a movie is enough. `--allow-paid` or HTTP `allow_paid: true` is reserved
-for the other account-billed operations. It grants account use, not a price reservation or dollar cap. The gateway does
+Tools and providers are settings, not code. `api/config/capabilities.json` lists every tool with its inputs, and
+`api/config/providers.json` maps each job to its providers: whether each is `paid`, whether the owner `approved` paying
+for it, its voices, and the `default` order used when a request names no provider. The help, the payment check and the
+reported charge all read that mapping. `AGENT_API_PROVIDERS`, or `providersFile` in the Nix package, names an owner's
+file whose jobs override it:
+
+```json
+{"speech.generate": {"default": ["elevenlabs"], "providers": {"elevenlabs": {"voices": {"en-us": "VOICE_ID"}}}}}
+```
+
+An unknown job, an unknown provider or a paid default without approval is refused. A paid provider that is not approved
+needs `--allow-paid` or HTTP `allow_paid: true`. It grants account use, not a price reservation or dollar cap. The gateway does
 not create accounts, provision keys, buy credits or switch providers after a failure. API credentials and billing remain
 separate from agent harness subscriptions.
 

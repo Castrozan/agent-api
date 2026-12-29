@@ -6,7 +6,7 @@ from pathlib import Path
 
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError
 from agent_api.files import input_file
-from agent_api.providers.credentials import CREDENTIALS, credential
+from agent_api.providers.credentials import credential, needs_credential
 from agent_api.quick_defaults import packaged_speech_model
 
 DEDICATED_CARD = re.compile(r"^ggml_vulkan: (\d+) = .*\| uma: 0 \|", re.MULTILINE)
@@ -76,7 +76,7 @@ def hex_error(directory):
     return CapabilityError(
         "hex_" + code.replace("-", "_"),
         f"Hex could not transcribe it: {code.replace('-', ' ')}.",
-        "Add --provider whisper-cpp to use the other free transcriber.",
+        "Add --provider whisper-cpp to use the other local transcriber.",
     )
 
 
@@ -100,7 +100,7 @@ def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
 class ProcessingProvider:
     def preflight(self, request):
         input_file(request.input["path"])
-        if request.input.get("provider") in CREDENTIALS:
+        if needs_credential(request.input.get("provider")):
             credential(request.input["provider"])
         if "model_path" in request.input:
             if request.input["provider"] != "whisper-cpp":
@@ -175,7 +175,7 @@ class ProcessingProvider:
             return transcribe_with_hex(
                 audio_path, language, directory, request.timeout_seconds
             )
-        if provider in CREDENTIALS:
+        if needs_credential(provider):
             from agent_api.providers.cloud_transcription import transcribe_in_cloud
 
             return transcribe_in_cloud(

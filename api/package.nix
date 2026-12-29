@@ -2,6 +2,7 @@
   pkgs,
   computeInventoryFile ? null,
   toolboxFile ? null,
+  providersFile ? null,
 }:
 let
   python = pkgs.python312.withPackages (import ./python-packages.nix);
@@ -39,6 +40,9 @@ let
   toolboxExport = pkgs.lib.optionalString (
     toolboxFile != null
   ) ''export AGENT_API_TOOLBOX="${toolboxFile}"'';
+  providersExport = pkgs.lib.optionalString (
+    providersFile != null
+  ) ''export AGENT_API_PROVIDERS="${providersFile}"'';
 in
 pkgs.writeShellScriptBin "agent-api" ''
   export PYTHONDONTWRITEBYTECODE=1
@@ -46,5 +50,7 @@ pkgs.writeShellScriptBin "agent-api" ''
   export AGENT_API_SPEECH_MODEL="${speechModel}"
   ${inventoryExport}
   ${toolboxExport}
+  ${providersExport}
+  export AGENT_API_CONFIG="${./config}"
   exec ${python}/bin/python3 ${scripts}/agent_api_cli.py "$@"
 ''

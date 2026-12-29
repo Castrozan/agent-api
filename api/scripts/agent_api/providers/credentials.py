@@ -1,21 +1,21 @@
 import os
 from pathlib import Path
 
+from agent_api.configuration import provider_registry
 from agent_api.contract import CapabilityError
 
-CREDENTIALS = {
-    "elevenlabs": ("ELEVENLABS_API_KEY", "elevenlabs-api-key"),
-    "gemini": ("GEMINI_API_KEY", "gemini-api-key"),
-}
+
+def needs_credential(provider):
+    return "credential" in provider_registry().get(provider, {})
 
 
 def credential(provider):
-    variable, filename = CREDENTIALS[provider]
-    value = os.environ.get(variable)
+    source = provider_registry()[provider]["credential"]
+    value = os.environ.get(source["variable"])
     if value:
         return value
     try:
-        value = (Path.home() / ".secrets" / filename).read_text().strip()
+        value = (Path.home() / ".secrets" / source["file"]).read_text().strip()
     except OSError:
         value = ""
     if not value:

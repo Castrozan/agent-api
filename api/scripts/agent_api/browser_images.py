@@ -1,29 +1,8 @@
-SITES = {
-    "google": {
-        "address": "https://www.google.com/",
-        "first": " Press its 'Create images' button; the message box then says 'Describe your idea', and the 'AI Mode' "
-        "button beside it sends.",
-        "seconds": 10,
-        "finished": "The reply holds an image whose alternative text is 'AI generated image'.",
-    },
-    "gemini": {
-        "address": "https://gemini.google.com/app",
-        "seconds": 20,
-        "finished": "The reply says the image is ready and the page holds an image about 1024 pixels wide. The send "
-        "button appears once the box has text; do not confuse it with the button that adds files.",
-    },
-    "chatgpt": {
-        "address": "https://chatgpt.com/",
-        "seconds": 60,
-        "finished": "The page holds an image whose alternative text starts with 'Generated image'. If two are "
-        "offered, take one and leave the comparison unanswered.",
-    },
-}
-FALLBACK_SITE = "gemini"
+from agent_api.configuration import provider_settings
 
 
 def browser_image(name, chosen, reason=None):
-    site = SITES[name]
+    site = provider_settings("image.generate", name)["site"]
     ratio = chosen.get("aspect_ratio", "1:1")
     return {
         "status": "browser_needed",

@@ -1,0 +1,751 @@
+[
+  {
+    "id": "web.crawl",
+    "provider": "scrapy",
+    "description": "Crawl one origin without a browser; retain Markdown and optional CSS-extracted records as JSONL.",
+    "example": "agent-api run web.crawl https://docs.scrapy.org/en/2.13/ --max-pages 5",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        },
+        "max_pages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10,
+          "description": "Most pages to read."
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 2,
+          "description": "Links to follow below the first page."
+        },
+        "extraction": {
+          "type": "object",
+          "properties": {
+            "item_selector": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "CSS selector of one record."
+            },
+            "fields": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 20,
+              "propertyNames": {
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "description": "CSS expression for each named value."
+            }
+          },
+          "required": [
+            "item_selector",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "web.extract",
+    "provider": "trafilatura",
+    "description": "Fetch a page and extract its main text and links without a browser.",
+    "example": "agent-api run web.extract https://docs.python.org/3/tutorial/",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "web.download",
+    "provider": "http",
+    "description": "Download one HTTP resource into a retained private artifact, up to 512 MiB.",
+    "example": "agent-api run web.download https://example.com/file.zip",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "download.metadata",
+    "provider": "yt-dlp",
+    "description": "Inspect one supported media URL without downloading its media.",
+    "example": "agent-api run download.metadata 'https://www.youtube.com/watch?v=VIDEO'",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "download.media",
+    "provider": "yt-dlp",
+    "description": "Download one video or audio URL, up to 1080 pixels high unless max_height says otherwise; no playlists.",
+    "example": "agent-api run download.media 'https://www.youtube.com/watch?v=VIDEO' --max-height 720",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        },
+        "audio_only": {
+          "type": "boolean",
+          "description": "Take the sound without the picture."
+        },
+        "max_height": {
+          "type": "integer",
+          "minimum": 144,
+          "maximum": 4320,
+          "default": 1080,
+          "description": "Largest picture height in pixels."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "download.subtitles",
+    "provider": "yt-dlp",
+    "description": "Get the subtitles or automatic captions of one video URL as text and VTT, without the video.",
+    "example": "agent-api run download.subtitles 'https://www.youtube.com/watch?v=VIDEO' --language pt",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "default": "en",
+          "description": "Language code."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "media.probe",
+    "provider": "ffmpeg",
+    "description": "Inspect local audio or video streams and duration.",
+    "example": "agent-api run media.probe recording.mp4",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Local file."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "audio.extract",
+    "provider": "ffmpeg",
+    "description": "Convert local media into mono 16 kHz PCM WAV for transcription.",
+    "example": "agent-api run audio.extract recording.mp4",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Local file."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "audio.transcribe",
+    "provider": "hex",
+    "description": "Transcribe local audio/video into text; only path is needed. whisper-cpp also writes timed JSON and SRT subtitles; gemini and elevenlabs are cloud services that add speaker labels. Raise the timeout, at most 600 seconds, for over an hour of speech, or over three minutes without a graphics card.",
+    "example": "agent-api run audio.transcribe recording.mp4",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Local file."
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Whisper model file, for whisper-cpp."
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Spoken language code; found by itself when left out."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "document.convert",
+    "provider": "pandoc",
+    "description": "Convert a local document to GitHub Markdown using Pandoc's sandbox.",
+    "example": "agent-api run document.convert report.docx docx",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Local file."
+        },
+        "format": {
+          "enum": [
+            "docx",
+            "epub",
+            "html",
+            "markdown",
+            "rst",
+            "org",
+            "latex"
+          ],
+          "description": "Format of the document."
+        }
+      },
+      "required": [
+        "path",
+        "format"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "image.generate",
+    "provider": "media",
+    "description": "Generate one image as PNG: only prompt is needed. For another look name provider google, gemini or chatgpt: each returns the steps to make the image on its site in the user's signed-in browser.",
+    "example": "agent-api run image.generate \"a red kite over a harbour\"",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "A full caption: subject, setting, light, style, and any lettering in quotes."
+        },
+        "aspect_ratio": {
+          "enum": [
+            "1:1",
+            "2:3",
+            "3:2",
+            "9:16",
+            "16:9"
+          ],
+          "description": "Width to height; 1:1 when left out."
+        },
+        "quality": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "speech.generate",
+    "provider": "media",
+    "description": "Speak a voice line or narration: only text is needed.",
+    "example": "agent-api run speech.generate \"The meeting starts at noon\"",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "What to say."
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Voice name from media.providers speech."
+        },
+        "language": {
+          "enum": [
+            "pt-br",
+            "en-us"
+          ],
+          "description": "Language of the text; en-us when left out."
+        },
+        "directions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "How to say it; elevenlabs only."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "movie.generate",
+    "provider": "media",
+    "description": "Assemble explicit generated image and narration scenes through media-movie; inspect schema first.",
+    "example": "agent-api run movie.generate --input-file movie.json",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "type": "object",
+          "description": "The whole scene or recipe as JSON."
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "video.render",
+    "provider": "media",
+    "description": "Render a trusted registered native recipe through media-video.",
+    "example": "agent-api run video.render --input-file video.json",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "type": "object",
+          "description": "The whole scene or recipe as JSON."
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "film.guide",
+    "provider": "film",
+    "description": "Make a great film, promo, launch video, showreel or animated explainer from code: pick a style and get its guide and commands; without a style, list the styles. For a full film, read toolbox.guide first.",
+    "example": "agent-api run film.guide story",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "enum": [
+            "story",
+            "motion",
+            "camcorder"
+          ],
+          "description": "Leave out to list the styles."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "media.providers",
+    "provider": "media",
+    "description": "Read models and controls for an existing media API without generating anything.",
+    "example": "agent-api run media.providers speech",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "image",
+            "speech",
+            "movie"
+          ],
+          "description": "Which media."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "movie.schema",
+    "provider": "media",
+    "description": "Read the existing movie scene request JSON Schema.",
+    "example": "agent-api run movie.schema",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "toolbox.guide",
+    "provider": "toolbox",
+    "description": "Find the workspace and deeper tools for a big job, such as a full film: without a name, list them; with a name, read where to start.",
+    "example": "agent-api run toolbox.guide",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "description": "Workspace; leave out to list them."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "model.map",
+    "provider": "model-sheet",
+    "description": "Read every declared model at each effort with its intelligence, output speed and cost per task; choose a job's model and effort from it.",
+    "example": "agent-api run model.map",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "web.search",
+    "provider": "firecrawl",
+    "description": "Search the web through Firecrawl's limited anonymous access.",
+    "example": "agent-api run web.search \"crawl4ai documentation\" --limit 3",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "What to look for."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Most results."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "web.scrape",
+    "provider": "firecrawl",
+    "description": "Extract rendered page Markdown through Firecrawl's limited anonymous access.",
+    "example": "agent-api run web.scrape https://docs.python.org/3/tutorial/",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Complete http or https address."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "compute.hosts",
+    "provider": "systemd",
+    "description": "List compute hosts with their system, size and trust tier; contacts no host.",
+    "example": "agent-api run compute.hosts",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "compute.submit",
+    "provider": "systemd",
+    "description": "Start a command as a resource-limited job on a compute host and return at once; the host defaults to the compute.placement directive, directory is a local path that is copied to the host when it is another machine, and the returned job feeds status, logs, cancel and fetch.",
+    "example": "agent-api run compute.submit --directory . --cpu-percent 400 -- cargo build --release",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "description": "Program and its arguments, after --."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "description": "Machine name from compute.hosts."
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Where the command runs. For another machine it must be a Git repository, and is copied there."
+        },
+        "memory_megabytes": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 65536,
+          "default": 2048,
+          "description": "Memory limit."
+        },
+        "cpu_percent": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 6400,
+          "default": 100,
+          "description": "Processor limit; 100 is one core."
+        },
+        "runtime_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "default": 3600,
+          "description": "The job is stopped after this time."
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "directive": {
+      "id": "compute.placement",
+      "input": "host"
+    }
+  },
+  {
+    "id": "compute.status",
+    "provider": "systemd",
+    "description": "Report whether a submitted job is running, succeeded, failed or unknown, with its exit code.",
+    "example": "agent-api run compute.status JOB",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Job value that compute.submit returned."
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "compute.logs",
+    "provider": "systemd",
+    "description": "Return the most recent output lines of a submitted job from its host.",
+    "example": "agent-api run compute.logs JOB --lines 50",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Job value that compute.submit returned."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 200,
+          "description": "Last lines to show."
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "compute.cancel",
+    "provider": "systemd",
+    "description": "Stop a submitted job and release it; a finished job stays inspectable until cancelled.",
+    "example": "agent-api run compute.cancel JOB",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Job value that compute.submit returned."
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "compute.fetch",
+    "provider": "systemd",
+    "description": "Retrieve a file or directory a submitted job left in its working directory as the tar artifact fetch.tar; relative_path is relative to that directory.",
+    "example": "agent-api run compute.fetch JOB target/result.txt",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Job value that compute.submit returned."
+        },
+        "relative_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^[^-/]",
+          "description": "Path inside the job's directory."
+        }
+      },
+      "required": [
+        "job",
+        "relative_path"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
