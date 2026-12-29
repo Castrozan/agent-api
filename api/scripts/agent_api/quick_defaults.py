@@ -1,4 +1,5 @@
 import os
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -26,7 +27,14 @@ def complete_speech(chosen):
     return {**chosen, "provider": provider, "language": language, "voice": voice}
 
 
+def complete_transcription(chosen):
+    whisper = "model_path" in chosen or shutil.which("hex") is None
+    return {"provider": "whisper-cpp" if whisper else "hex", **chosen}
+
+
 def complete_request(request):
+    if request.capability == "audio.transcribe":
+        return replace(request, input=complete_transcription(request.input))
     if request.capability != "speech.generate":
         return request
     return replace(request, input=complete_speech(request.input))

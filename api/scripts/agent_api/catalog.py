@@ -26,6 +26,10 @@ PROVIDERS = {
         "execution": "local",
         "documentation": "https://ffmpeg.org/documentation.html",
     },
+    "hex": {
+        "execution": "local",
+        "documentation": "https://github.com/anomalyco/hex",
+    },
     "whisper-cpp": {
         "execution": "local",
         "documentation": "https://github.com/ggml-org/whisper.cpp",

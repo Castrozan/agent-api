@@ -17,7 +17,7 @@ def fingerprint_inputs(request):
         for name in ("path", "model_path")
         if name in request.input
     }
-    if request.capability == "audio.transcribe" and "model_path" not in request.input:
+    if request.input.get("provider") == "whisper-cpp" and "model_path" not in request.input:
         fingerprints["packaged_model"] = packaged_speech_model()
     return fingerprints
 

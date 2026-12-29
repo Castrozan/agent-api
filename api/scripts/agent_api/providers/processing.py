@@ -58,10 +58,37 @@ def run_whisper(arguments, directory, timeout_seconds):
         run_tool([*command, "--no-gpu"], directory, timeout_seconds)
 
 
+def hex_error(directory):
+    try:
+        code = json.loads((directory / "command-output.json").read_bytes())["code"]
+    except (ValueError, TypeError, KeyError):
+        return CapabilityError("tool_failed")
+    return CapabilityError("hex_" + code.replace("-", "_"))
+
+
+def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
+    language_arguments = [] if language == "auto" else ["--language", language]
+    try:
+        reply = run_tool(
+            [tool("hex"), "transcribe", "--json", *language_arguments, str(audio_path)],
+            directory,
+            timeout_seconds,
+        )
+    except CapabilityError as error:
+        if str(error) != "tool_failed":
+            raise
+        raise hex_error(directory) from None
+    text = json.loads(reply)["text"]
+    (directory / "transcript.txt").write_text(text)
+    return {"provider": "hex", "text": text}
+
+
 class ProcessingProvider:
     def preflight(self, request):
         input_file(request.input["path"])
         if "model_path" in request.input:
+            if request.input["provider"] == "hex":
+                raise CapabilityError("model_path_requires_whisper_cpp")
             model = input_file(request.input["model_path"])
             language = request.input.get("language", "auto")
             if ".en." in model.name and language != "en":
@@ -126,6 +153,9 @@ class ProcessingProvider:
         )
         if request.capability == "audio.extract":
             return {"artifact": audio_path.name, "sample_rate": 16000, "channels": 1}
+        language = request.input.get("language", "auto")
+        if request.input["provider"] == "hex":
+            return transcribe_with_hex(audio_path, language, directory, request.timeout_seconds)
         model_path = (
             str(input_file(request.input["model_path"]))
             if "model_path" in request.input
@@ -141,7 +171,7 @@ class ProcessingProvider:
                 "--threads",
                 str(max(2, os.cpu_count() // 2)),
                 "--language",
-                request.input.get("language", "auto"),
+                language,
                 "--output-json",
                 "--output-txt",
                 "--output-srt",
@@ -156,6 +186,7 @@ class ProcessingProvider:
         if transcript.stat().st_size > MAXIMUM_RESULT_BYTES:
             raise CapabilityError("response_too_large")
         return {
+            "provider": "whisper-cpp",
             "transcript": json.loads(transcript.read_bytes()),
             "text": prefix.with_suffix(".txt").read_text(),
             "subtitles": "transcript.srt",

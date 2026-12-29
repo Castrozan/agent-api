@@ -14,7 +14,7 @@ PROVIDER_TYPES = {
     "http": WebProvider,
     "yt-dlp": DownloadProvider,
     "ffmpeg": ProcessingProvider,
-    "whisper-cpp": ProcessingProvider,
+    "hex": ProcessingProvider,
     "pandoc": ProcessingProvider,
     "media": MediaProvider,
     "model-sheet": ModelSheetProvider,

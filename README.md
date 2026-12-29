@@ -35,8 +35,8 @@ Image, speech, movie and native video operations call the existing public CLIs w
 operation ID. Existing direct consumers keep their interfaces and state.
 
 Local extraction uses Trafilatura, downloads use yt-dlp or HTTP, audio/video inspection and conversion use FFmpeg,
-transcription uses whisper.cpp, and document conversion uses Pandoc. These local paths have no provider fee; hardware,
-network and electricity still cost resources. Trafilatura does not execute JavaScript. Pandoc's supported readers are
+transcription uses Hex or whisper.cpp, and document conversion uses Pandoc. These local paths have no provider fee;
+hardware, network and electricity still cost resources. Trafilatura does not execute JavaScript. Pandoc's supported readers are
 listed in the capability schema; PDF conversion is not included. yt-dlp's site support changes upstream; some sites
 require authentication or a JavaScript runtime. This API does not import browser cookies. A site that turns a download
 away gives `download_refused`; any other failure, a wrong address included, gives `download_failed`.
@@ -46,8 +46,13 @@ unless `provider`, `language` or `voice` says otherwise; ElevenLabs needs a `voi
 joins the best picture up to `max_height`, 1080 by default, with the best sound. `download.subtitles` takes `url` and
 returns the captions as text and VTT, preferring written subtitles to automatic ones, in `language` or `en`.
 
-For transcription, supply an absolute `path` and optionally `language`. The package carries multilingual Whisper
-large-v3-turbo weights; `model_path` replaces them. An English-only `.en.` Whisper model requires `language: "en"`; other models can use `auto`. Output includes retained WAV, JSON, text and SRT.
+For transcription, supply an absolute `path` and optionally `language`. Hex writes the text wherever its command is
+installed, with the model chosen in Hex, so a running Hex loads nothing more. Without Hex, or with `provider` set to
+`whisper-cpp`, the packaged multilingual Whisper large-v3-turbo weights write JSON, text and SRT; `model_path` replaces
+those weights and selects `whisper-cpp`. An English-only `.en.` Whisper model requires `language: "en"`; other models
+can use `auto`. The WAV is retained. A Hex refusal ends in Hex's own code, such as `hex_no_speech`, and never switches
+provider.
+
 Whisper runs on the graphics card, a dedicated one first, and on half the processor cores when no card can take the job.
 The default 180 seconds cover about an hour of speech on a dedicated laptop card and about three minutes on a processor
 alone; a longer recording ends in `deadline_exceeded` unless `--timeout-seconds` is raised, up to 600.
