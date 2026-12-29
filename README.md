@@ -80,6 +80,11 @@ instead: the result then has status `browser_needed` and lists the steps for the
 site, in the user's own signed-in browser. Without a named provider the
 default order is tried, and a site in it returns the browser steps. Every result names its provider.
 
+`agent-api guide` lists the guides to better results. `agent-api guide image` gives the rules for every picture and the
+styles; `agent-api guide image photo` adds the advice for one style, such as the lens, grain and glare that make a photo
+look taken rather than rendered. A guide is one file, `api/config/guides/NAME.json`, with `use`, `always` and `styles`.
+Adding a file adds a guide, and the help of every capability called `NAME.something` then points to it.
+
 Tools and providers are settings, not code. `api/config/capabilities.json` lists every tool with its inputs, and
 `api/config/providers.json` maps each job to its providers: whether each is `paid`, whether the owner `approved` paying
 for it, its voices, and the `default` order used when a request names no provider. The help, the payment check and the

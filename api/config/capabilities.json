@@ -324,7 +324,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 8000,
-          "description": "A full caption: subject, setting, light, style, and any lettering in quotes."
+          "description": "A full caption: subject, setting, light, style, and any lettering in quotes. First read agent-api guide image."
         },
         "aspect_ratio": {
           "enum": [

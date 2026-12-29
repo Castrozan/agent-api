@@ -20,9 +20,12 @@ def invalid(reason):
     )
 
 
+def config_directory():
+    return Path(os.environ.get(CONFIG_VARIABLE) or SOURCE_CONFIG)
+
+
 def shipped(name):
-    directory = Path(os.environ.get(CONFIG_VARIABLE) or SOURCE_CONFIG)
-    return json.loads((directory / name).read_text())
+    return json.loads((config_directory() / name).read_text())
 
 
 def merged(base, changes):

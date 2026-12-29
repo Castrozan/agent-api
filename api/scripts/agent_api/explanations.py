@@ -203,6 +203,7 @@ EXPLANATIONS = {
         "This directive cannot point there.",
         "agent-api directives",
     ),
+    "unsupported_guide": ("No guide has this name.", "agent-api guide"),
     "unsupported_workspace": (
         "No workspace has this name.",
         "agent-api run toolbox.guide",

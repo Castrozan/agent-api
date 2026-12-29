@@ -1,0 +1,65 @@
+{
+  "use": "What to write in an image prompt so that the picture looks real, or true to its style.",
+  "always": [
+    "Write full sentences: open with the medium, then the subject and what it does, the place, the light with its direction, and the framing with small details. Skip praise words such as \"masterpiece\". What you leave out, the model fills in with its own habit.",
+    "Give each thing its own place: \"four separate small bowls: one of white rice, one of farofa\", not a list of foods.",
+    "Name what makes a place or an animal itself: the landmark, the building, the markings. A city's or species' name alone gives a generic one.",
+    "Put exact lettering in quotes and say where it sits and how it was made. Say that other walls and labels are bare, or the model adds gibberish text.",
+    "Ask for a mood effect, such as mist, steam or glow, in a measured amount: \"a faint trace of mist far behind\".",
+    "Look at the picture at full size, above all faces, hands and lettering. Change the words that caused a fault and draw again."
+  ],
+  "styles": {
+    "photo": {
+      "use": "Anything that should pass for a real photograph: people, streets, shops, animals.",
+      "advice": [
+        "Name the camera format, lens, aperture and film speed instead of \"professional\" or \"highly detailed\": \"35mm film photograph, 50mm lens at f/1.8, ISO 3200\".",
+        "Say what is in focus and what is not. At night the inside of a shop behind the subject should melt into blur.",
+        "Ask for the flaws of a real picture: visible film grain, slight lens softness at the edges, glare on wet glass, light bleeding around lamps, a little motion blur.",
+        "Match them to the scene: coarse grain and blur at night, fine grain and clean edges in daylight.",
+        "Say candid or handheld, and add signs of use: a worn step, crumbs, a used spoon."
+      ]
+    },
+    "sign": {
+      "use": "Shop fronts, chalkboards, neon and any scene where real lettering is seen.",
+      "advice": [
+        "Say how the letters were made, or they come out flat and perfect like type on a screen.",
+        "Paint: \"hand-brushed cream paint, strokes uneven, faded and flaking, wood grain showing through the letters\".",
+        "Carved or metal: \"raised brass letters with visible depth, screws and tarnish, each casting a small shadow\".",
+        "Sticker: \"vinyl decal with a peeling corner and fine bubbles\". Chalk: \"smudged chalk with half-erased marks\".",
+        "Neon: \"glass tubes with visible bends and brackets, uneven glow, red halo bleeding into wet glass\".",
+        "Keep each text short and add the advice of the photo style."
+      ],
+      "example": "Candid 35mm film photograph of a small neighbourhood bakery on a rainy evening, taken handheld from across the street at f/2, ISO 1600. Above the door an old wooden sign reads \"PÃO QUENTE\" in hand-brushed cream paint, the strokes uneven, faded and flaking, wood grain showing through the letters. A chalkboard by the entrance reads \"Fresh bread 7am\" in smudged chalk. Focus on the sign and doorway, the interior soft and out of focus, warm light blooming through the wet glass, visible film grain, slight lens softness at the edges, wet cobblestones. The walls are otherwise bare."
+    },
+    "anime": {
+      "use": "Anime and drawn-film stills.",
+      "advice": [
+        "Name the medium and era: \"hand-painted 1990s anime film still\".",
+        "Frame people from the waist up or closer. A small figure in a wide view gets a broken face.",
+        "Describe the drawing: clean confident line art, simple two-tone cel shading, large clear symmetrical eyes, small nose and mouth, one plain expression.",
+        "Separate figure and scenery: flat clean character over a softer painted gouache background.",
+        "Say what each hand holds and how: \"holding the umbrella's wooden handle with one hand\".",
+        "Leave out photo words such as lens, grain and ISO."
+      ],
+      "example": "Hand-painted 1990s anime film still, medium shot from the waist up of a teenage girl under a red umbrella, holding its wooden handle with one hand, at a small rural train station at dusk after rain. Clean confident line art, simple cel shading with two tones, large clear symmetrical eyes, small nose and mouth, calm expression. Painted gouache background, softer than the character: railway tracks, a glowing vending machine, huge clouds lit pink."
+    },
+    "illustration": {
+      "use": "Watercolour, posters, prints and concept art.",
+      "advice": [
+        "Name the medium and its marks: wet paint blooms, visible paper grain, bare white space; or flat screen-print colours, slight misprint, coarse paper.",
+        "For a flat print, limit it: \"four flat colours, no gradients, simple shapes\". Otherwise the scenery turns into a photograph.",
+        "Place each line of lettering: \"large lettering at the top reading ...\", and give its weight and shape.",
+        "For a real place, put two or three named landmarks in the foreground and describe their shapes. The local model draws famous buildings only roughly; when they must be exact, name a browser provider such as gemini and compare."
+      ]
+    },
+    "product": {
+      "use": "Food, packshots and still life.",
+      "advice": [
+        "Name every object, its container and its position. Foods usually served together are drawn in one dish unless each has its own.",
+        "Give one light with a direction: soft window light from the left, or a crisp rim light from behind.",
+        "Say \"plain, without a label\" when there is no brand, or give the label's exact words in quotes.",
+        "Add small real traces: crumbs, a fingerprint, a drip, uneven slices."
+      ]
+    }
+  }
+}

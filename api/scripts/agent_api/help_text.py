@@ -1,4 +1,5 @@
 from agent_api.catalog import capabilities
+from agent_api.guides import guide_command
 from agent_api.suggestions import option_name, positional_fields
 
 SUMMARY_ENDS = ("; ", ". ", ": ", ", up to ")
@@ -12,7 +13,8 @@ Give the file, address or text right after the capability:
 Every capability, with a call to copy:
 {capabilities}
 
-agent-api run CAPABILITY --help shows its options."""
+agent-api run CAPABILITY --help shows its options.
+agent-api guide lists advice for better results, such as a natural picture."""
 
 RUN = """Do one job and print its result as JSON: files, then output.
 
@@ -111,5 +113,8 @@ def capability_help(entry):
     if options:
         parts.append("Options:\n" + table(options))
     parts.append("Options of every job:\n" + table(COMMON_OPTIONS))
+    guide = guide_command(entry["id"])
+    if guide:
+        parts.append(f"For a better result, read this first: {guide}")
     parts.append(f"The inputs as JSON Schema: agent-api inspect {entry['id']}")
     return "\n\n".join(parts)

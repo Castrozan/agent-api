@@ -10,6 +10,7 @@ from agent_api.arguments import RunArguments, usage_error
 from agent_api.catalog import capabilities, describe, providers, unknown_capability
 from agent_api.contract import MAXIMUM_REQUEST_BYTES, CapabilityError, OperationRequest
 from agent_api.files import private_directory
+from agent_api.guides import guide_text, list_guides
 from agent_api.help_text import (
     COMMON_OPTIONS,
     RUN,
@@ -25,6 +26,7 @@ COMMANDS = (
     "run",
     "discover",
     "inspect",
+    "guide",
     "operation",
     "providers",
     "directives",
@@ -110,6 +112,11 @@ def add_discovery(commands):
         "operation", help="Show one past job, or list the latest ten."
     )
     operation.add_argument("operation_id", nargs="?", help="The job's operation_id.")
+    guide = commands.add_parser(
+        "guide", help="Read how to get a better result, such as a natural picture."
+    )
+    guide.add_argument("topic", nargs="?", help="Guide or capability name.")
+    guide.add_argument("style", nargs="?", help="One of the guide's styles.")
     commands.add_parser(
         "providers", help="List the programs and services behind the capabilities."
     )
@@ -314,6 +321,9 @@ def execute_mode(args):
         return serve_api(args)
     if args.command == "discover":
         return print_discovered(args)
+    if args.command == "guide":
+        print(guide_text(args.topic, args.style) if args.topic else list_guides())
+        return 0
     if args.command == "directives" and args.guidance:
         return print_guidance(args)
     print(json.dumps(execute(args), ensure_ascii=False, allow_nan=False, indent=2))
