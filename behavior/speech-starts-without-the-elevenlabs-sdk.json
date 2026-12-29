@@ -1,0 +1,1 @@
+{"does":"Speech generation starts without loading the ElevenLabs SDK, so a short line is ready in about the time the request takes.","paths":["media-generation/scripts/media_speech/elevenlabs_provider.py"]}

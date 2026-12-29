@@ -1,4 +1,9 @@
 import base64
+import http.client
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from media_speech.delivery import speech_model_capabilities
 
 from media_speech.elevenlabs_alignment import normalize_trailing_separators
@@ -17,21 +22,45 @@ from media_speech.discovery import (
 )
 
 
-def build_voice_search_client(api_key, injected_client):
-    from elevenlabs.client import ElevenLabs
+API_BASE_URL = "https://api.elevenlabs.io"
+USER_AGENT = "agent-api-media-speech"
 
-    if not api_key:
-        raise SpeechError("missing_credentials")
-    return injected_client or ElevenLabs(api_key=api_key, timeout=30)
+
+class ProviderHttpError(Exception):
+    def __init__(self, status_code):
+        super().__init__(status_code)
+        self.status_code = status_code
+
+
+def request_provider(api_key, method, path, timeout, query=None, body=None):
+    url = API_BASE_URL + path
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    headers = {"xi-api-key": api_key, "User-Agent": USER_AGENT}
+    data = None
+    if body is not None:
+        headers["content-type"] = "application/json"
+        data = json.dumps(body).encode("utf-8")
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        return urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        status_code = error.code
+        error.close()
+        raise ProviderHttpError(status_code) from None
+    except (urllib.error.URLError, OSError, http.client.HTTPException):
+        raise SpeechError("provider_unavailable") from None
 
 
 def validate_voice_search_response(response):
-    if not isinstance(response.has_more, bool) or not isinstance(response.voices, list):
+    if not isinstance(response["has_more"], bool) or not isinstance(
+        response["voices"], list
+    ):
         raise SpeechError("invalid_provider_response")
-    if response.has_more:
-        if not response.next_page_token:
+    if response["has_more"]:
+        if not response["next_page_token"]:
             raise SpeechError("invalid_provider_response")
-        VoiceQuery(page_token=response.next_page_token)
+        VoiceQuery(page_token=response["next_page_token"])
 
 
 def build_voice_page(response):
@@ -39,13 +68,13 @@ def build_voice_page(response):
     return SpeechVoicePage(
         tuple(
             SpeechVoice(
-                voice.voice_id,
-                voice.name or voice.voice_id,
-                preview_url=voice.preview_url,
+                voice["voice_id"],
+                voice.get("name") or voice["voice_id"],
+                preview_url=voice.get("preview_url"),
             )
-            for voice in response.voices
+            for voice in response["voices"]
         ),
-        response.next_page_token if response.has_more else None,
+        response["next_page_token"] if response["has_more"] else None,
     )
 
 
@@ -67,9 +96,8 @@ class ElevenLabsSpeechProvider:
             "account",
         )
 
-    def __init__(self, api_key: str | None, client=None, model=None):
+    def __init__(self, api_key: str | None, model=None):
         self.api_key = api_key
-        self.client = client
         self.model = model or type(self).model
 
     def preflight(self, request: SpeechRequest):
@@ -81,20 +109,29 @@ class ElevenLabsSpeechProvider:
             raise SpeechError("missing_credentials")
 
     def list_voices(self, query: VoiceQuery):
-        from elevenlabs.core.api_error import ApiError
-        from httpx import RequestError
-        from pydantic import ValidationError
-
-        client = build_voice_search_client(self.api_key, self.client)
+        if not self.api_key:
+            raise SpeechError("missing_credentials")
         try:
-            response = client.voices.search(
-                page_size=query.page_size,
-                next_page_token=query.page_token,
-                search=query.search,
-                request_options={"max_retries": 0},
+            response = request_provider(
+                self.api_key,
+                "GET",
+                "/v2/voices",
+                30,
+                query={
+                    key: value
+                    for key, value in (
+                        ("next_page_token", query.page_token),
+                        ("page_size", query.page_size),
+                        ("search", query.search),
+                    )
+                    if value is not None
+                },
             )
-            return build_voice_page(response)
-        except ApiError as error:
+            try:
+                return build_voice_page(json.load(response))
+            finally:
+                response.close()
+        except ProviderHttpError as error:
             categories = {
                 401: "authentication_failed",
                 403: "permission_denied",
@@ -103,26 +140,26 @@ class ElevenLabsSpeechProvider:
             raise SpeechError(
                 categories.get(error.status_code, "provider_failed")
             ) from None
-        except (ValidationError, ValueError, AttributeError, TypeError, SpeechError):
+        except (ValueError, AttributeError, TypeError, KeyError, SpeechError):
             raise SpeechError("invalid_provider_response") from None
-        except RequestError:
-            raise SpeechError("provider_unavailable") from None
 
     def synthesize(self, request: SpeechRequest):
-        from elevenlabs.client import ElevenLabs
-        from elevenlabs.core.api_error import ApiError
-
-        client = self.client or ElevenLabs(api_key=self.api_key, timeout=120)
         try:
-            response = client.text_to_speech.with_raw_response.convert_with_timestamps(
-                request.voice,
-                text=request.text,
-                model_id=self.model,
-                language_code=request.language.split("-")[0],
-                output_format="pcm_24000",
-                request_options={"max_retries": 0},
+            response = request_provider(
+                self.api_key,
+                "POST",
+                "/v1/text-to-speech/"
+                + urllib.parse.quote(request.voice, safe="")
+                + "/with-timestamps",
+                120,
+                query={"output_format": "pcm_24000"},
+                body={
+                    "text": request.text,
+                    "model_id": self.model,
+                    "language_code": request.language.split("-")[0],
+                },
             )
-        except ApiError as error:
+        except ProviderHttpError as error:
             categories = {
                 401: "authentication_failed",
                 402: "insufficient_balance",
@@ -134,14 +171,14 @@ class ElevenLabsSpeechProvider:
                 categories.get(error.status_code, "provider_failed")
             ) from None
         try:
-            data = response.data
-            pcm_audio = base64.b64decode(data.audio_base_64, validate=True)
+            data = json.load(response)
+            pcm_audio = base64.b64decode(data["audio_base64"], validate=True)
             alignment = None
-            if data.alignment is not None:
+            if data.get("alignment") is not None:
                 alignment = CharacterAlignment(
-                    tuple(data.alignment.characters),
-                    tuple(data.alignment.character_start_times_seconds),
-                    tuple(data.alignment.character_end_times_seconds),
+                    tuple(data["alignment"]["characters"]),
+                    tuple(data["alignment"]["character_start_times_seconds"]),
+                    tuple(data["alignment"]["character_end_times_seconds"]),
                 )
             alignment, adjustments = normalize_trailing_separators(
                 alignment, len(pcm_audio) / (24000 * 2)
@@ -163,7 +200,7 @@ class ElevenLabsSpeechProvider:
                 billed_characters,
                 adjustments,
             )
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError, KeyError):
             raise SpeechError("invalid_provider_response") from None
         finally:
             response.close()
