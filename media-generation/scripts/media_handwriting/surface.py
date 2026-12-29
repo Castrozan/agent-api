@@ -4,6 +4,7 @@ from scipy import ndimage
 from media_handwriting.words import HandwritingError
 
 LONG_SIDE = 1800
+THINNEST_LINE = 3.4
 MATERIALS = {
     "chalk": {"width": 0.066, "colour": (222, 219, 209), "cover": 0.84},
     "paint": {"width": 0.135, "colour": (112, 26, 27), "cover": 0.95},
@@ -67,7 +68,7 @@ def press_stroke(pressure, points, width, random):
     angle = np.arctan2(*np.gradient(path, axis=0).T[::-1])
     drift = ndimage.gaussian_filter1d(random.standard_normal(len(along) + 200), 35)[100:-100]
     drift /= max(drift.std(), 1e-6)
-    ending = np.clip((length[-1] - along) / (width * 2), 0, 1)
+    ending = np.clip((length[-1] - along) / min(width * 2, length[-1] * 0.3 + 1), 0, 1)
     force = (1 + 0.22 * np.sin(angle) + 0.16 * drift) * (0.45 + 0.55 * ending)
     widths = width * (1 + 0.18 * np.abs(np.sin(angle - 0.6)) + 0.08 * drift) * (0.7 + 0.3 * ending)
     rows, columns = pressure.shape
@@ -84,9 +85,8 @@ def press_stroke(pressure, points, width, random):
         np.maximum(area, touch, out=area)
 
 
-def ink_layer(strokes, shape, material, letter, random):
+def ink_layer(strokes, shape, material, width, random):
     pressure = np.zeros(shape)
-    width = max(4.0, letter * MATERIALS[material]["width"])
     for stroke in strokes:
         press_stroke(pressure, stroke, width, random)
     if material == "chalk":
@@ -105,12 +105,13 @@ def ink_layer(strokes, shape, material, letter, random):
 def write_on(picture, corners, lines, material, colour, random):
     width, height = surface_size(corners)
     strokes, letter = lay_out(lines, width, height, random)
-    ink = ink_layer(strokes, (height, width), material, letter, random)
+    shrink = LONG_SIDE / max(np.ptp(np.array(corners, float), axis=0).max(), 1)
+    line = max(letter * MATERIALS[material]["width"], THINNEST_LINE * shrink)
+    ink = ink_layer(strokes, (height, width), material, line, random)
     rows, columns = picture.shape[:2]
     down, across = np.mgrid[0:rows, 0:columns].astype(float)
     grid = np.stack([across, down, np.ones_like(across)]).reshape(3, -1)
     u, v, w = surface_transform(corners, width, height) @ grid
-    shrink = LONG_SIDE / max(np.ptp(np.array(corners, float), axis=0).max(), 1)
     ink = ndimage.gaussian_filter(ink, 0.5 * shrink)
     with np.errstate(divide="ignore", invalid="ignore"):
         where = np.nan_to_num(np.stack([v / w, u / w]), nan=-1, posinf=-1, neginf=-1)
