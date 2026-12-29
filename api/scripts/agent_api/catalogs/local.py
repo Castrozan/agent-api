@@ -113,7 +113,8 @@ def local_capabilities():
         capability(
             "audio.transcribe",
             "whisper-cpp",
-            "Transcribe local audio/video into JSON, text and SRT; only path is needed.",
+            "Transcribe local audio/video into JSON, text and SRT; only path is needed. Raise the timeout, at most "
+            "600 seconds, for over an hour of speech, or over three minutes without a graphics card.",
             object_schema(
                 {"path": text(), "model_path": text(), "language": text(20)},
                 ["path"],

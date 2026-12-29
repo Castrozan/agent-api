@@ -1,10 +1,13 @@
 import json
 import os
+import re
 import subprocess
 
 from agent_api.contract import MAXIMUM_RESULT_BYTES, CapabilityError
 from agent_api.files import input_file
 from agent_api.quick_defaults import packaged_speech_model
+
+DEDICATED_CARD = re.compile(r"^ggml_vulkan: (\d+) = .*\| uma: 0 \|", re.MULTILINE)
 
 
 def tool(name):
@@ -30,6 +33,29 @@ def run_tool(arguments, directory, timeout_seconds):
     if output.stat().st_size > MAXIMUM_RESULT_BYTES:
         raise CapabilityError("response_too_large")
     return output.read_bytes()
+
+
+def dedicated_card_arguments():
+    listing = subprocess.run(
+        [tool("whisper-cli"), "--help"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    card = DEDICATED_CARD.search(listing.stderr)
+    return ["--device", card[1]] if card else []
+
+
+def run_whisper(arguments, directory, timeout_seconds):
+    command = [tool("whisper-cli"), *arguments]
+    try:
+        run_tool([*command, *dedicated_card_arguments()], directory, timeout_seconds)
+    except CapabilityError as error:
+        if str(error) != "tool_failed":
+            raise
+        run_tool([*command, "--no-gpu"], directory, timeout_seconds)
 
 
 class ProcessingProvider:
@@ -106,9 +132,8 @@ class ProcessingProvider:
             else packaged_speech_model()
         )
         prefix = directory / "transcript"
-        run_tool(
+        run_whisper(
             [
-                tool("whisper-cli"),
                 "--model",
                 model_path,
                 "--file",

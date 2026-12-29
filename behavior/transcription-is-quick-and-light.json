@@ -1,0 +1,1 @@
+{"does":"A transcript runs on the machine's graphics card, the dedicated one first, so it is quick and leaves the processor free; when no card can take it, it still finishes on the processor.","paths":["api/scripts/agent_api/providers/processing.py","api/package.nix"]}

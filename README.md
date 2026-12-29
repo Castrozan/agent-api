@@ -48,6 +48,9 @@ returns the captions as text and VTT, preferring written subtitles to automatic 
 
 For transcription, supply an absolute `path` and optionally `language`. The package carries multilingual Whisper
 large-v3-turbo weights; `model_path` replaces them. An English-only `.en.` Whisper model requires `language: "en"`; other models can use `auto`. Output includes retained WAV, JSON, text and SRT.
+Whisper runs on the graphics card, a dedicated one first, and on half the processor cores when no card can take the job.
+The default 180 seconds cover about an hour of speech on a dedicated laptop card and about three minutes on a processor
+alone; a longer recording ends in `deadline_exceeded` unless `--timeout-seconds` is raised, up to 600.
 Input files must be owned regular files with canonical absolute paths, at most 512 MiB. Their checksums participate in
 operation identity, so replacing a file at the same path conflicts with successful replay.
 

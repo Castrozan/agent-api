@@ -12,6 +12,7 @@ let
   video = import (mediaDirectory + /video-package.nix) { inherit pkgs; };
   film = import ../film/package.nix { inherit pkgs; };
   job = import ./job-package.nix { inherit pkgs; };
+  whisper = if pkgs.stdenv.hostPlatform.isLinux then pkgs.whisper-cpp-vulkan else pkgs.whisper-cpp;
   speechModel = pkgs.fetchurl {
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin";
     hash = "sha256-OUIhcJzVrR9AxG5gMcphvOiJMebgiMGIKUxtWlX/p+I=";
@@ -19,7 +20,7 @@ let
   runtime = pkgs.lib.makeBinPath [
     job
     pkgs.ffmpeg
-    pkgs.whisper-cpp
+    whisper
     pkgs.pandoc
     film
     image
