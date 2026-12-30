@@ -22,6 +22,12 @@ Discovery and help never execute providers or create operation state. `media.pro
 catalogs, and `movie.schema` reads the scene contract. `model.map` reads every declared model at each effort with its
 intelligence, output speed and cost per task from the `model-sheet` command on `PATH`.
 
+`decision.choose` picks one of up to 26 answers about a text and gives each a probability. It asks `local-decisions`, a
+service that runs Gemma 4 E4B on an Apple silicon Mac and answers `POST /v1/decisions` in the shape of the OpenAI
+Decisions API, for questions of type `choice`. `local-decisions --launchd-socket NAME` takes its socket from launchd, so
+the model, about 5 GB, loads on the first question and leaves memory after ten minutes without one. The address is
+`local-decisions` in `api/config/providers.json`. Its probabilities are often near 1 even when it is wrong.
+
 A result is one JSON object on standard output: `files` with full paths, `output`, `operation_id`, `elapsed_seconds` and
 `charge_usd`. A text above 12,000 characters shows its start and end and names the file that holds all of it. A failure
 exits with a status other than zero and prints, on standard error, a stable `error` code, a `message`, what to do `next`

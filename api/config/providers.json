@@ -75,6 +75,12 @@
       "documentation": "model-sheet --map",
       "adapter": "model_sheet.ModelSheetProvider"
     },
+    "local-decisions": {
+      "execution": "local",
+      "documentation": "local-decisions --help",
+      "address": "http://127.0.0.1:8047/v1/decisions",
+      "adapter": "decisions.DecisionProvider"
+    },
     "toolbox": {
       "execution": "local",
       "documentation": "agent-api run toolbox.guide",

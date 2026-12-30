@@ -616,6 +616,46 @@
     }
   },
   {
+    "id": "decision.choose",
+    "provider": "local-decisions",
+    "description": "Choose one of a few answers about a text with a local model, with a probability for each: sort, route or check a text quickly and for free.",
+    "example": "agent-api run decision.choose \"Where is my parcel?\" --choices \"refund shipping other\"",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "The text to decide about."
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 26,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "description": "The possible answers, separated by spaces, or a JSON list when one has spaces."
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "What to decide. Say what each choice means when its name does not."
+        }
+      },
+      "required": [
+        "text",
+        "choices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "id": "web.search",
     "quick": true,
     "provider": "exa",

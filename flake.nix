@@ -45,6 +45,11 @@
           media-video = pkgs.callPackage ./media-generation/video-package.nix { };
           media-ffmpeg = pkgs.ffmpeg;
         }
+        // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+          local-decisions = import ./decision-model/package.nix {
+            pkgs = nixpkgs-image-engine.legacyPackages.${system};
+          };
+        }
       );
     };
 }

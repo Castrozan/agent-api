@@ -1,0 +1,1 @@
+{"does":"A choice between a few answers can be decided by a model on the owner's machine, through agent-api or the same request the cloud service takes. The model loads on the first question and stops after ten idle minutes, so it does not use the machine's memory all day.","paths":["decision-model","api/scripts/agent_api/providers/decisions.py","api/config/capabilities.json"]}

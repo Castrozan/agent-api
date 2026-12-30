@@ -24,6 +24,10 @@ EXPLANATIONS = {
         "Try one page: agent-api run web.scrape URL",
     ),
     "crawl_failed": ("The crawler stopped on an error.", INSPECT),
+    "decisions_unavailable": (
+        "No local decision service answers on this machine.",
+        "Run it on a machine that has the local-decisions service, or decide without it.",
+    ),
     "deadline_exceeded": (
         "The job was stopped at its time limit.",
         "Raise it, up to 600 seconds: --timeout-seconds 600",
