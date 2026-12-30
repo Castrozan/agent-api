@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import shlex
+import signal
 import sys
 import uuid
 from pathlib import Path
@@ -341,6 +342,7 @@ def report(error, described):
 
 def main(arguments=None):
     os.umask(0o077)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     arguments = sys.argv[1:] if arguments is None else arguments
     try:
         refuse_unknown_command(arguments)

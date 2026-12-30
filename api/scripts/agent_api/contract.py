@@ -70,7 +70,20 @@ def validate_url_authority(parsed):
 
 
 DEFAULT_TIMEOUT_SECONDS = 180
-SLOW_CAPABILITIES = {"image.generate": 600, "movie.generate": 600}
+MAXIMUM_TIMEOUT_SECONDS = 600
+SLOW_CAPABILITIES = {
+    "image.generate": 600,
+    "movie.generate": 600,
+    "agent.run": 3600,
+    "agent.swarm": 3600,
+}
+MAXIMUM_AGENT_TIMEOUT_SECONDS = 86400
+
+
+def maximum_timeout(capability):
+    if capability in ("agent.run", "agent.swarm"):
+        return MAXIMUM_AGENT_TIMEOUT_SECONDS
+    return MAXIMUM_TIMEOUT_SECONDS
 
 
 def validate_request_controls(capability, timeout_seconds):
@@ -80,7 +93,7 @@ def validate_request_controls(capability, timeout_seconds):
         raise CapabilityError("invalid_capability")
     if type(timeout_seconds) is not int:
         raise CapabilityError("invalid_deadline")
-    if not 1 <= timeout_seconds <= 600:
+    if not 1 <= timeout_seconds <= maximum_timeout(capability):
         raise CapabilityError("invalid_deadline")
 
 

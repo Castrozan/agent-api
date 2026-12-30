@@ -108,6 +108,11 @@
       "execution": "local_and_remote",
       "documentation": "https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html",
       "adapter": "compute.ComputeProvider"
+    },
+    "harnesses": {
+      "execution": "local_and_cloud",
+      "documentation": "api/config/harnesses.json",
+      "adapter": "agents.AgentProvider"
     }
   },
   "jobs": {
@@ -209,6 +214,28 @@
           "paid": false
         },
         "elevenlabs": {
+          "paid": true,
+          "approved": true
+        }
+      }
+    },
+    "agent.run": {
+      "default": [
+        "harnesses"
+      ],
+      "providers": {
+        "harnesses": {
+          "paid": true,
+          "approved": true
+        }
+      }
+    },
+    "agent.swarm": {
+      "default": [
+        "harnesses"
+      ],
+      "providers": {
+        "harnesses": {
           "paid": true,
           "approved": true
         }

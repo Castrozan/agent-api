@@ -34,6 +34,14 @@ exits with a status other than zero and prints, on standard error, a stable `err
 and, for a wrong input, the fields it `accepts`. The sentences for each code live in `explanations.py`.
 `agent-api operation` lists the last ten jobs, which finds a job whose caller was stopped.
 
+`agent.run` launches another agent with its own tools and returns its answer; `agent.swarm` launches one per task and
+returns every answer, also when some fail. Both need a model and an effort. A model without a harness goes to the first
+harness that has it, in the order of `api/config/harnesses.json`, which holds each harness's command, its models and the
+models that need a `--reason`. The answer carries `session`, for a follow-up with `--session`, and `tool_calls`: an
+answer that needed a tool and shows 0 was made up. The caller waits, so run it in the background. An agent works with
+the permissions its own harness is configured with. Adding a harness takes an entry there and a reader of its output in
+`agent_events.py`.
+
 `toolbox.guide` leads from quick jobs to deep work. Without a name it lists the workspaces this machine's owner keeps for
 big jobs, each with its use, host, folder and first file; with a name it returns that first file, or names the host to
 read it on. The list is the JSON file named by `AGENT_API_TOOLBOX`, supplied by Nix through `toolboxFile`: an array of

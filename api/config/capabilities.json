@@ -616,6 +616,154 @@
     }
   },
   {
+    "id": "agent.run",
+    "provider": "harnesses",
+    "quick": true,
+    "description": "Launch another agent, like a sub-agent, on any model in Claude Code, Codex or OpenCode, and return its answer. Run it in the background to keep working; session continues the same agent.",
+    "example": "agent-api run agent.run \"Find the bug in parser.py\" --model deepseek-v4.1-flash --effort low",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60000,
+          "description": "What the agent must do. It starts with no knowledge of your conversation."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Model name, with or without its provider; agent.models lists them, model.map gives cost and intelligence."
+        },
+        "effort": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Reasoning effort the model accepts, such as low, medium or high."
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Program that runs the agent: claude, codex or opencode. Left out, the first one that has the model."
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Where the agent works. Left out, the current directory."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Why only this model will do; needed for Claude on Opus, Fable, xhigh or max."
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Session value of an earlier answer, to send that agent a follow-up."
+        }
+      },
+      "required": [
+        "task",
+        "model",
+        "effort"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "agent.swarm",
+    "provider": "harnesses",
+    "quick": true,
+    "description": "Launch many agents at once, one per task, and return every answer. Give tasks that edit files separate files.",
+    "example": "agent-api run agent.swarm --model deepseek-v4.1-flash --effort low -- \"Review a.py\" \"Review b.py\"",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60000
+          },
+          "description": "One quoted task per agent, after --."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Model name, with or without its provider; agent.models lists them, model.map gives cost and intelligence."
+        },
+        "effort": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Reasoning effort the model accepts, such as low, medium or high."
+        },
+        "harness": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Program that runs the agent: claude, codex or opencode. Left out, the first one that has the model."
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "format": "path",
+          "description": "Where the agent works. Left out, the current directory."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Why only this model will do; needed for Claude on Opus, Fable, xhigh or max."
+        },
+        "parallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 8,
+          "description": "Agents working at the same time."
+        }
+      },
+      "required": [
+        "tasks",
+        "model",
+        "effort"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "agent.models",
+    "provider": "harnesses",
+    "quick": true,
+    "description": "List the models each harness on this machine can run.",
+    "example": "agent-api run agent.models deepseek",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Words the model name must contain."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "id": "decision.choose",
     "provider": "local-decisions",
     "description": "Choose one of a few answers about a text with a local model, with a probability for each: sort, route or check a text quickly and for free.",

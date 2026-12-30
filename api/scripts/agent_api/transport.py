@@ -5,7 +5,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from agent_api.catalog import describe, discover, providers
-from agent_api.contract import MAXIMUM_REQUEST_BYTES, CapabilityError, OperationRequest
+from agent_api.contract import (
+    MAXIMUM_AGENT_TIMEOUT_SECONDS,
+    MAXIMUM_REQUEST_BYTES,
+    CapabilityError,
+    OperationRequest,
+)
 from agent_api.service import CapabilityService
 
 ERROR_STATUS = {
@@ -25,7 +30,7 @@ class OperationBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     capability: str = Field(min_length=1, max_length=100)
     input: dict[str, Any]
-    timeout_seconds: int | None = Field(default=None, ge=1, le=600, strict=True)
+    timeout_seconds: int | None = Field(default=None, ge=1, le=MAXIMUM_AGENT_TIMEOUT_SECONDS, strict=True)
     allow_paid: StrictBool = False
 
 

@@ -4,6 +4,26 @@ TOO_BIG = "Ask for less: a smaller page, a shorter recording or a lower --max-he
 REPORT = "This is a fault of the machine's setup or of agent-api: tell its owner."
 
 EXPLANATIONS = {
+    "agent_failed": (
+        "The agent did not finish.",
+        "agent-api operation OPERATION_ID names the folder with its transcript.",
+    ),
+    "agents_too_deep": (
+        "This agent was itself launched by launched agents, and may launch no more.",
+        "Do the task yourself, or return it to the agent that launched you.",
+    ),
+    "harness_unavailable": (
+        "This machine does not have that harness.",
+        "agent-api run agent.models",
+    ),
+    "reason_required": (
+        "This model or effort is dear, so say why a cheaper one will not do.",
+        "Add --reason 'your reason in a few words', or choose from agent-api run model.map",
+    ),
+    "unknown_model": (
+        "No harness on this machine has that model.",
+        "agent-api run agent.models lists them all.",
+    ),
     "invalid_capability": ("The capability's name is not valid.", "agent-api discover"),
     "invalid_input": (
         "The input does not fit this capability.",
@@ -30,7 +50,7 @@ EXPLANATIONS = {
     ),
     "deadline_exceeded": (
         "The job was stopped at its time limit.",
-        "Raise it, up to 600 seconds: --timeout-seconds 600",
+        "Raise it, up to 600 seconds, or 86400 for agents: --timeout-seconds N",
     ),
     "directory_not_a_repository": (
         "Only a Git repository can be copied to another machine.",
@@ -74,7 +94,7 @@ EXPLANATIONS = {
     ),
     "input_changed": ("The input file changed while the job ran.", RETRY),
     "invalid_deadline": (
-        "The time limit must be a whole number from 1 to 600 seconds.",
+        "The time limit must be a whole number from 1 to 600 seconds, or to 86400 for agents.",
         "The job's own limit in compute.submit is --runtime-seconds, up to 86400.",
     ),
     "invalid_host_response": (

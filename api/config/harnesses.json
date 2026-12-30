@@ -1,0 +1,27 @@
+{
+  "deepest": 3,
+  "reason_needed": { "models": ["*opus*", "*fable*"], "efforts": ["xhigh", "max"] },
+  "harnesses": {
+    "claude": {
+      "models": { "names": ["claude-*", "opus", "sonnet", "haiku", "fable"] },
+      "reason_needed": true,
+      "start": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--model", "{model}", "--effort", "{effort}"],
+      "continue": ["--resume", "{session}"],
+      "task": "stdin"
+    },
+    "codex": {
+      "models": { "file": "~/.codex/models_cache.json" },
+      "start": ["codex", "exec", "--json", "--skip-git-repo-check", "-m", "{model}", "-c", "model_reasoning_effort={effort}"],
+      "continue": ["resume", "{session}"],
+      "task": "stdin",
+      "last": ["-"]
+    },
+    "opencode": {
+      "models": { "command": ["opencode", "models"] },
+      "start": ["opencode", "run", "--auto", "--archived", "--format", "json", "--model", "{model}#{effort}"],
+      "continue": ["--session", "{session}"],
+      "interrupt": ["opencode", "api", "session.interrupt", "--param", "sessionID={session}"],
+      "task": "argument"
+    }
+  }
+}

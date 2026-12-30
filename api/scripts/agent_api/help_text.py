@@ -4,7 +4,7 @@ from agent_api.suggestions import option_name, positional_fields
 
 SUMMARY_ENDS = ("; ", ". ", ": ", ", up to ")
 
-OVERVIEW = """Get voices, images, films, transcripts, downloads, web pages and compute jobs.
+OVERVIEW = """Get voices, images, films, transcripts, downloads, web pages and compute jobs, or launch other agents.
 
 Give the file, address or text right after the capability:
   agent-api run audio.transcribe recording.mp4
@@ -28,7 +28,7 @@ agent-api run CAPABILITY --help shows them, agent-api discover lists the capabil
 COMMON_OPTIONS = (
     ("--input JSON", "The inputs as one JSON object instead."),
     ("--input-file FILE", "The same JSON from a file, or - for standard input."),
-    ("--timeout-seconds N", "Stop the job after N seconds, 1 to 600."),
+    ("--timeout-seconds N", "Stop the job after N seconds, 1 to 600, or to 86400 for agents."),
     ("--operation-id UUID", "Name the job; repeating a finished one is free."),
     ("--allow-paid", "Allow a charge the owner agreed to."),
 )

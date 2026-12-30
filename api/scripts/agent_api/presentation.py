@@ -43,6 +43,7 @@ def kept_files(receipt, directory):
         str(directory / artifact["path"])
         for artifact in receipt.get("artifacts", [])
         if artifact["path"] not in PLUMBING
+        and not artifact["path"].startswith("transcript-")
     ]
 
 
