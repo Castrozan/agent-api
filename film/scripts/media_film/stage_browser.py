@@ -1,3 +1,4 @@
+import fcntl
 import json
 import os
 import queue
@@ -6,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from media_film.stage_requests import request_handler
 
 STAGE_DIRECTORY = Path(__file__).resolve().parent.parent / "stage"
 STALL_SECONDS = 180
+RENDER_LOCK = Path.home() / ".local/state/media-film/render.lock"
 FRAMES_AWAITING_ENCODER = 12
 
 
@@ -161,7 +164,25 @@ def close_sink(session):
         session.fail("ffmpeg could not encode the frames")
 
 
+@contextmanager
+def only_render_on_this_machine():
+    RENDER_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with RENDER_LOCK.open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Waiting for another film render to finish", file=sys.stderr)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def play(session):
+    with only_render_on_this_machine():
+        session.last_activity = time.monotonic()
+        play_in_browser(session)
+
+
+def play_in_browser(session):
     server = ThreadingHTTPServer(("127.0.0.1", 0), request_handler(session))
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
