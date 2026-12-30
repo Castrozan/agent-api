@@ -1,6 +1,7 @@
 import copy
 from collections import OrderedDict
 from dataclasses import dataclass
+from pathlib import Path
 
 import mlx.core as mx
 from mlx_lm import load
@@ -14,8 +15,9 @@ from local_decisions.questions import (
     asked,
     standing_instructions,
 )
+from local_decisions.tables import keep_tables_on_disk
 
-REUSED_BUFFER_BYTES = 256 * 1024 * 1024
+REUSED_BUFFER_BYTES = 64 * 1024 * 1024
 REMEMBERED_INSTRUCTIONS = 4
 
 
@@ -37,8 +39,10 @@ def shared_start(first: list[int], second: list[int]) -> list[int]:
 class DecisionModel:
     def __init__(self, path: str):
         mx.set_cache_limit(REUSED_BUFFER_BYTES)
-        self.model, self.tokenizer = load(path)
+        self.model, self.tokenizer = load(path, lazy=True)
         self.letters = [self.letter_token(letter) for letter in LETTERS]
+        keep_tables_on_disk(self.model, Path(path) / "model.safetensors", self.letters)
+        mx.eval(self.model.parameters())
         self.remembered: OrderedDict[str, ReadInstructions] = OrderedDict()
         mx.eval(self.model(mx.array([[self.letters[0]]])))
 
@@ -81,7 +85,7 @@ class DecisionModel:
             raise RuntimeError("the prompt does not start with the instructions already read")
         unread = mx.array(tokens[len(known.tokens) :])[None]
         logits = self.model(unread, cache=copy.deepcopy(known.state))[0, -1]
-        chosen = logits[mx.array(self.letters[: len(question.choices)])]
+        chosen = logits[: len(question.choices)]
         return mx.softmax(chosen.astype(mx.float32)).tolist()
 
     def decide(self, request: DecisionRequest) -> dict:
