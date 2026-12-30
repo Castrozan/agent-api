@@ -13,11 +13,7 @@ let
   '';
   python = pkgs.python312.withPackages (pythonPackages: [ pythonPackages.numpy ]);
   speech = import ../media-generation/speech-package.nix { inherit pkgs; };
-  chromeExecutable =
-    if pkgs.stdenv.isDarwin then
-      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    else
-      "google-chrome-stable";
+  chromeExecutable = if pkgs.stdenv.isDarwin then "chromium" else "google-chrome-stable";
 in
 pkgs.writeShellScriptBin "media-film" ''
   export PYTHONDONTWRITEBYTECODE=1
