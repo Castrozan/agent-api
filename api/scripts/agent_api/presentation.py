@@ -1,5 +1,7 @@
 import os
 
+from agent_api.agent_progress import AGENT_CAPABILITIES, progress
+
 LONG_TEXT = 12000
 SHOWN_AT_EACH_END = 2000
 PLUMBING = ("command.log", "command-output.json", "provider-reply.json")
@@ -43,7 +45,7 @@ def kept_files(receipt, directory):
         str(directory / artifact["path"])
         for artifact in receipt.get("artifacts", [])
         if artifact["path"] not in PLUMBING
-        and not artifact["path"].startswith("transcript-")
+        and not artifact["path"].startswith(("transcript-", "agent-"))
     ]
 
 
@@ -67,6 +69,14 @@ def inspected(receipt, directory):
         shown["operation_id"] = receipt["operation_id"]
     shown["folder"] = str(directory)
     shown["request"] = receipt["request"]
+    if (
+        receipt["request"]["capability"] in AGENT_CAPABILITIES
+        and receipt["status"] != "succeeded"
+    ):
+        agents = progress(
+            directory, receipt["request"]["input"], receipt["status"] == "running"
+        )
+        shown["progress"] = shortened(agents, directory, "progress")
     if "provider_submission" in receipt:
         shown["provider_submission"] = receipt["provider_submission"]
     return shown

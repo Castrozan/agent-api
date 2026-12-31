@@ -3,9 +3,11 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from agent_api.agent_events import outcome
+from agent_api.agent_events import outcome, total_usage
+from agent_api.agent_progress import record_landed, transcript_path
 from agent_api.contract import CapabilityError
 from agent_api.harnesses import (
+    checked_effort,
     chosen_harnesses,
     harness_models,
     harness_settings,
@@ -20,6 +22,12 @@ DEPTH_VARIABLE = "AGENT_API_AGENT_DEPTH"
 
 def depth():
     return int(os.environ.get(DEPTH_VARIABLE, "0"))
+
+
+def agent_environment():
+    marks = harness_settings()["caller_marks"]
+    kept = {name: value for name, value in os.environ.items() if name not in marks}
+    return kept | {DEPTH_VARIABLE: str(depth() + 1)}
 
 
 def failure_text(process, log):
@@ -42,7 +50,8 @@ def interrupt(harness, session):
         )
 
 
-def launch(task, choice, inputs, transcript):
+def launch(task, choice, inputs, directory, number):
+    transcript = transcript_path(directory, number)
     harness, model = choice
     command, typed = launch_command(
         harness, model, inputs["effort"], task, inputs.get("session")
@@ -57,7 +66,7 @@ def launch(task, choice, inputs, transcript):
                 stdout=stream,
                 stderr=errors,
                 cwd=inputs.get("directory"),
-                env={**os.environ, DEPTH_VARIABLE: str(depth() + 1)},
+                env=agent_environment(),
                 check=False,
             )
     finally:
@@ -67,7 +76,9 @@ def launch(task, choice, inputs, transcript):
     error = seen.pop("error") or failure_text(process, log)
     if not error and not seen["answer"]:
         error = "It ended without an answer."
-    return seen | ({"error": error} if error else {})
+    answer = seen | ({"error": error} if error else {})
+    record_landed(directory, number, answer)
+    return answer
 
 
 class AgentProvider:
@@ -81,6 +92,7 @@ class AgentProvider:
         if directory and not Path(directory).is_dir():
             raise CapabilityError("directory_unavailable")
         harness, model = resolve(inputs["model"], inputs.get("harness"))
+        checked_effort(harness, model, inputs["effort"])
         if reason_needed(harness, model, inputs["effort"]) and not inputs.get("reason"):
             raise CapabilityError("reason_required")
 
@@ -90,9 +102,7 @@ class AgentProvider:
         choice = resolve(request.input["model"], request.input.get("harness"))
         chosen = {"harness": choice[0], "model": choice[1]}
         if request.capability == "agent.run":
-            result = launch(
-                request.input["task"], choice, request.input, directory / "transcript-1.jsonl"
-            )
+            result = launch(request.input["task"], choice, request.input, directory, 1)
             if "error" in result:
                 raise CapabilityError("agent_failed", result["error"])
             return chosen | result
@@ -101,11 +111,11 @@ class AgentProvider:
     def models(self, inputs):
         words = inputs.get("search", "").lower().split()
         found = {
-            name: [
-                model
-                for model in harness_models(name)
+            name: {
+                model: ", ".join(efforts)
+                for model, efforts in harness_models(name).items()
                 if all(word in model.lower() for word in words)
-            ]
+            }
             for name in chosen_harnesses(None)
         }
         return {name: models for name, models in found.items() if models}
@@ -113,8 +123,7 @@ class AgentProvider:
     def swarm(self, inputs, choice, directory):
         def work(numbered):
             number, task = numbered
-            path = directory / f"transcript-{number}.jsonl"
-            return {"task": task} | launch(task, choice, inputs, path)
+            return {"task": task} | launch(task, choice, inputs, directory, number)
 
         pool = ThreadPoolExecutor(inputs.get("parallel", 8))
         try:
@@ -124,4 +133,4 @@ class AgentProvider:
         failed = sum("error" in agent for agent in agents)
         if failed == len(agents):
             raise CapabilityError("agent_failed", agents[0]["error"])
-        return {"failed": failed, "agents": agents}
+        return {"failed": failed, **total_usage(agents), "agents": agents}

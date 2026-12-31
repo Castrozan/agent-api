@@ -39,7 +39,16 @@ returns every answer, also when some fail. Both need a model and an effort. A mo
 harness that has it, in the order of `api/config/harnesses.json`, which holds each harness's command, its models and the
 models that need a `--reason`. The answer carries `session`, for a follow-up with `--session`, and `tool_calls`: an
 answer that needed a tool and shows 0 was made up. The caller waits, so run it in the background. An agent works with
-the permissions its own harness is configured with. Adding a harness takes an entry there and a reader of its output in
+the permissions its own harness is configured with.
+
+An effort the model does not take is refused before anything starts; `agent.models` lists what each model takes, `none`
+where it has no levels. While agents run, standard error names each answer's file as it lands, and `agent-api operation
+ID` shows the counts, the answers so far and how long each running agent has been quiet; both also work after a timeout.
+`tokens` counts `input`, `cached_input` and `output` per agent and in total. A Codex follow-up counts its whole session.
+`cost_usd` appears only where the harness reports one: Claude Code's is the list price, not a bill, and on a
+subscription nothing is charged. `caller_marks` in `harnesses.json` names the variables that mark the caller's own
+session, which launched agents do not inherit.
+Adding a harness takes an entry there and a reader of its output in
 `agent_events.py`.
 
 `toolbox.guide` leads from quick jobs to deep work. Without a name it lists the workspaces this machine's owner keeps for

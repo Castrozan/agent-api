@@ -281,7 +281,9 @@ def execute_operation(args):
 
 
 def execute_run(args):
+    from agent_api.agent_progress import AGENT_CAPABILITIES, ProgressReport
     from agent_api.presentation import finished
+    from agent_api.runtime import WorkerExecutor
     from agent_api.service import CapabilityService
 
     request = OperationRequest(
@@ -290,7 +292,12 @@ def execute_run(args):
         args.timeout_seconds,
         args.allow_paid,
     )
-    service = CapabilityService(args.state_directory)
+    watch = (
+        ProgressReport(request.input)
+        if request.capability in AGENT_CAPABILITIES
+        else None
+    )
+    service = CapabilityService(args.state_directory, WorkerExecutor(watch))
     operation_id = args.operation_id or str(uuid.uuid4())
     try:
         receipt = service.run(operation_id, request)

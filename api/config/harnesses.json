@@ -1,9 +1,10 @@
 {
   "deepest": 3,
   "reason_needed": { "models": ["*opus*", "*fable*"], "efforts": ["xhigh", "max"] },
+  "caller_marks": ["AGENT_INTERACTIVE_PREFERENCES_PATH", "REX_BLOCK", "HERDR_PANE_ID", "OSC7577_TOKEN", "CODEX_THREAD_ID"],
   "harnesses": {
     "claude": {
-      "models": { "names": ["claude-*", "opus", "sonnet", "haiku", "fable"] },
+      "models": { "names": ["claude-*", "opus", "sonnet", "haiku", "fable"], "efforts": ["low", "medium", "high", "xhigh", "max"] },
       "reason_needed": true,
       "start": ["claude", "-p", "--output-format", "stream-json", "--verbose", "--model", "{model}", "--effort", "{effort}"],
       "continue": ["--resume", "{session}"],
@@ -17,8 +18,9 @@
       "last": ["-"]
     },
     "opencode": {
-      "models": { "command": ["opencode", "models"] },
+      "models": { "command": ["opencode", "api", "model.list"] },
       "start": ["opencode", "run", "--auto", "--archived", "--format", "json", "--model", "{model}#{effort}"],
+      "start_without_effort": ["opencode", "run", "--auto", "--archived", "--format", "json", "--model", "{model}"],
       "continue": ["--session", "{session}"],
       "interrupt": ["opencode", "api", "session.interrupt", "--param", "sessionID={session}"],
       "task": "argument"

@@ -13,7 +13,17 @@ from agent_api.contract import (
 )
 
 
+def file_size(path):
+    try:
+        return path.stat().st_size if path.is_file() else 0
+    except FileNotFoundError:
+        return 0
+
+
 class WorkerExecutor:
+    def __init__(self, watch=None):
+        self.watch = watch or (lambda directory: None)
+
     def execute(self, directory, timeout_seconds):
         entrypoint = Path(__file__).resolve().parents[1] / "agent_api_cli.py"
         environment = dict(
@@ -63,18 +73,16 @@ class WorkerExecutor:
             if remaining <= 0:
                 raise CapabilityError("deadline_exceeded")
             self.check_sizes(directory)
+            self.watch(directory)
             try:
                 process.wait(timeout=min(0.25, remaining))
+                self.watch(directory)
                 return
             except subprocess.TimeoutExpired:
                 pass
 
     def check_sizes(self, directory):
-        sizes = {
-            path.name: path.stat().st_size
-            for path in directory.iterdir()
-            if path.is_file()
-        }
+        sizes = {path.name: file_size(path) for path in directory.iterdir()}
         exceeded = (
             sizes.get("worker.log", 0) > MAXIMUM_RESULT_BYTES,
             sum(sizes.values()) > MAXIMUM_ARTIFACT_BYTES,

@@ -10,6 +10,8 @@ from agent_api.contract import CapabilityError
 from agent_api.suggestions import closest
 
 LISTING_SECONDS = 60
+LISTING_ATTEMPTS = 5
+NO_EFFORT = "none"
 
 
 @cache
@@ -28,12 +30,17 @@ def installed_harnesses():
 def file_models(path):
     try:
         entries = json.loads(Path(path).expanduser().read_text())["models"]
+        return {
+            entry["slug"]: [
+                level["effort"] for level in entry["supported_reasoning_levels"]
+            ]
+            for entry in entries
+        }
     except (OSError, ValueError, KeyError):
-        return []
-    return [entry["slug"] for entry in entries]
+        return {}
 
 
-def command_models(command):
+def listed_models(command):
     try:
         listing = subprocess.run(
             command,
@@ -43,19 +50,52 @@ def command_models(command):
             timeout=LISTING_SECONDS,
             check=False,
         )
-    except subprocess.TimeoutExpired:
-        return []
-    return [line.strip() for line in listing.stdout.splitlines() if "/" in line]
+        return {
+            f"{entry['providerID']}/{entry['id']}": [
+                variant["id"] for variant in entry.get("variants") or []
+            ]
+            or [NO_EFFORT]
+            for entry in json.loads(listing.stdout)["data"]
+        }
+    except (subprocess.TimeoutExpired, ValueError, KeyError):
+        return {}
+
+
+def command_models(command):
+    for _ in range(LISTING_ATTEMPTS):
+        if models := listed_models(command):
+            return models
+    return {}
 
 
 @cache
 def harness_models(name):
     source = harness_settings()["harnesses"][name]["models"]
     if "names" in source:
-        return source["names"]
+        return dict.fromkeys(source["names"], source["efforts"])
     if "file" in source:
         return file_models(source["file"])
     return command_models(source["command"])
+
+
+def model_efforts(name, model):
+    models = harness_models(name)
+    if model in models:
+        return models[model]
+    return next(
+        efforts for pattern, efforts in models.items() if fnmatch(model, pattern)
+    )
+
+
+def checked_effort(name, model, effort):
+    efforts = model_efforts(name, model)
+    if effort not in efforts:
+        raise CapabilityError(
+            "unknown_effort",
+            f"{model} on {name} does not take the effort {effort}. "
+            f"It takes: {', '.join(efforts)}.",
+            f"Run it again with --effort and one of: {', '.join(efforts)}",
+        )
 
 
 def matching_model(name, wanted):
@@ -117,7 +157,9 @@ def filled(words, values):
 def launch_command(name, model, effort, task, session=None):
     harness = harness_settings()["harnesses"][name]
     values = {"model": model, "effort": effort, "session": session}
-    command = filled(harness["start"], values)
+    without_effort = model_efforts(name, model) == [NO_EFFORT]
+    start = "start_without_effort" if without_effort else "start"
+    command = filled(harness[start], values)
     if session:
         command += filled(harness["continue"], values)
     command += harness.get("last", [])

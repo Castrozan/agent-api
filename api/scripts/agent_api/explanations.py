@@ -20,6 +20,10 @@ EXPLANATIONS = {
         "This model or effort is dear, so say why a cheaper one will not do.",
         "Add --reason 'your reason in a few words', or choose from agent-api run model.map",
     ),
+    "unknown_effort": (
+        "This model does not take that effort.",
+        "agent-api run agent.models lists what each model takes.",
+    ),
     "unknown_model": (
         "No harness on this machine has that model.",
         "agent-api run agent.models lists them all.",

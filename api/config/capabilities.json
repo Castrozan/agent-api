@@ -634,13 +634,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Model name, with or without its provider; agent.models lists them, model.map gives cost and intelligence."
+          "description": "Model name, with or without its provider; agent.models lists them with their efforts, model.map gives cost and intelligence."
         },
         "effort": {
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Reasoning effort the model accepts, such as low, medium or high."
+          "description": "Reasoning effort; each model takes its own, and agent.models lists them."
         },
         "harness": {
           "type": "string",
@@ -680,7 +680,7 @@
     "id": "agent.swarm",
     "provider": "harnesses",
     "quick": true,
-    "description": "Launch many agents at once, one per task, and return every answer. Give tasks that edit files separate files.",
+    "description": "Launch many agents at once, one per task, and return every answer. Standard error names each answer's file as it lands, and agent-api operation ID shows who is done, failed or running. Give tasks that edit files separate files.",
     "example": "agent-api run agent.swarm --model deepseek-v4.1-flash --effort low -- \"Review a.py\" \"Review b.py\"",
     "input_schema": {
       "type": "object",
@@ -700,13 +700,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Model name, with or without its provider; agent.models lists them, model.map gives cost and intelligence."
+          "description": "Model name, with or without its provider; agent.models lists them with their efforts, model.map gives cost and intelligence."
         },
         "effort": {
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Reasoning effort the model accepts, such as low, medium or high."
+          "description": "Reasoning effort; each model takes its own, and agent.models lists them."
         },
         "harness": {
           "type": "string",
@@ -747,7 +747,7 @@
     "id": "agent.models",
     "provider": "harnesses",
     "quick": true,
-    "description": "List the models each harness on this machine can run.",
+    "description": "List the models each harness on this machine can run, with the efforts each one takes.",
     "example": "agent-api run agent.models deepseek",
     "input_schema": {
       "type": "object",
