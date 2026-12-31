@@ -44,7 +44,9 @@ def validate_probe(probe, request):
             or len(video_frames) != request.frames
             or not math.isclose(video_duration, expected_duration, abs_tol=0.000001)
             or not math.isfinite(container_duration)
-            or not expected_duration <= container_duration <= expected_duration + 0.1
+            or not expected_duration - 0.000001
+            <= container_duration
+            <= expected_duration + 0.1
             or "mp4" not in probe["format"]["format_name"].split(",")
             or not isinstance(video["codec_name"], str)
             or not isinstance(audio["codec_name"], str)
