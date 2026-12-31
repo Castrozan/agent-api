@@ -2,13 +2,22 @@ import shlex
 
 from agent_api.configuration import (
     capability_registry,
+    default_provider,
+    job_settings,
     needs_permission,
     provider_registry,
     provider_settings,
+    providers_taking,
+    refused_options,
 )
 from agent_api.contract import CapabilityError
 from agent_api.input_errors import input_error
-from agent_api.suggestions import positional_fields, run_command, similar_capabilities
+from agent_api.suggestions import (
+    option_name,
+    positional_fields,
+    run_command,
+    similar_capabilities,
+)
 
 
 def providers():
@@ -72,6 +81,42 @@ def validate_input(request):
     return entry
 
 
+def option_error(entry, request, provider, refused):
+    takers = [
+        name
+        for name in provider_input_names(entry)
+        if all(name in providers_taking(entry["id"], option) for option in refused)
+    ]
+    names = ", ".join(option_name(option) for option in refused)
+    if takers:
+        advice = f"These do: {', '.join(takers)}."
+        next_step = run_command(entry, {**request.input, "provider": takers[0]})
+    else:
+        advice = "No single provider takes them all."
+        kept = {
+            name: value for name, value in request.input.items() if name not in refused
+        }
+        next_step = run_command(entry, kept)
+    return CapabilityError(
+        "unsupported_option", f"{provider} does not take {names}. {advice}", next_step
+    )
+
+
+def provider_input_names(entry):
+    return entry["input_schema"]["properties"]["provider"]["enum"]
+
+
+def validate_options(entry, request):
+    provider = request.input.get("provider")
+    if provider is None and "default" in job_settings(entry["id"]):
+        provider = default_provider(entry["id"], request.input)
+    if provider is None:
+        return
+    refused = refused_options(entry["id"], provider, request.input)
+    if refused:
+        raise option_error(entry, request, provider, refused)
+
+
 def named_providers(request):
     if request.capability != "movie.generate":
         return [request.input["provider"]] if "provider" in request.input else []
@@ -113,6 +158,7 @@ def payment_error(entry, request, provider):
 
 def validate_request(request):
     entry = validate_input(request)
+    validate_options(entry, request)
     provider = blocked_provider(request)
     if provider is not None and not request.allow_paid:
         raise payment_error(entry, request, provider)

@@ -4,11 +4,12 @@ import os
 import signal
 import sys
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, fields
 from pathlib import Path
 
 from media_speech.cli_arguments import build_parser
 from media_speech.contract import MAXIMUM_TEXT_CHARACTERS, SpeechError, SpeechRequest
+from media_speech.controls import SpeechControls, read_controls
 from media_speech.discovery import SpeechVoiceCatalog, VoiceQuery
 from media_speech.elevenlabs_provider import ElevenLabsSpeechProvider
 from media_speech.elevenlabs_usage import ElevenLabsUsageReader
@@ -16,7 +17,11 @@ from media_speech.kokoro_provider import KokoroSpeechProvider, KokoroVoiceCatalo
 from media_speech.kokoro_usage import KokoroUsageReader
 from media_speech.service import SpeechService
 from media_speech.usage import ProviderUsageService
-from media_speech.delivery import direct_speech_text, speech_model_capabilities
+from media_speech.delivery import (
+    DIRECTED_MODEL,
+    direct_speech_text,
+    speech_model_capabilities,
+)
 
 
 def read_elevenlabs_api_key():
@@ -54,7 +59,10 @@ def read_speech_request(args):
     text = direct_speech_text(
         text, args.provider, args.model, args.directions, args.language
     )
-    return SpeechRequest(text, args.voice, args.language)
+    controls = read_controls(
+        {field.name: getattr(args, field.name) for field in fields(SpeechControls)}
+    )
+    return SpeechRequest(text, args.voice, args.language, controls)
 
 
 def create_speech_provider(args):
@@ -71,6 +79,8 @@ def create_speech_provider(args):
 
 
 def generate_speech(args, service):
+    if args.model is None and args.provider == "elevenlabs" and args.directions:
+        args.model = DIRECTED_MODEL
     request = read_speech_request(args)
     provider = create_speech_provider(args)
     if args.command == "validate":

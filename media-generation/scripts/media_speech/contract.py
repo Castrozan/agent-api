@@ -1,9 +1,10 @@
 import math
+import re
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
-SUPPORTED_LANGUAGES = ("en-us", "pt-br")
-MAXIMUM_TEXT_CHARACTERS = 4000
+LANGUAGE = re.compile(r"[a-z]{2,3}(-[a-z]{2})?")
+MAXIMUM_TEXT_CHARACTERS = 10_000
 
 
 class SpeechError(Exception):
@@ -29,6 +30,7 @@ class SpeechRequest:
     text: str
     voice: str
     language: str
+    controls: Any = None
 
     def __post_init__(self):
         if not self.text.strip() or len(self.text) > MAXIMUM_TEXT_CHARACTERS:
@@ -37,7 +39,7 @@ class SpeechRequest:
             ord(character) < 32 and character not in "\n\t" for character in self.text
         ):
             raise SpeechError("invalid_text")
-        if self.language not in SUPPORTED_LANGUAGES:
+        if not isinstance(self.language, str) or not LANGUAGE.fullmatch(self.language):
             raise SpeechError("unsupported_language")
         validate_voice_identifier(self.voice)
 

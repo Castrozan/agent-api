@@ -18,6 +18,10 @@ def fingerprint_inputs(request):
         for name in ("path", "model_path")
         if name in request.input
     }
+    if "references" in request.input:
+        fingerprints["references"] = [
+            file_digest(input_file(path)) for path in request.input["references"]
+        ]
     if (
         request.input.get("provider") == "whisper-cpp"
         and "model_path" not in request.input

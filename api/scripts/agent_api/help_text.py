@@ -28,7 +28,10 @@ agent-api run CAPABILITY --help shows them, agent-api discover lists the capabil
 COMMON_OPTIONS = (
     ("--input JSON", "The inputs as one JSON object instead."),
     ("--input-file FILE", "The same JSON from a file, or - for standard input."),
-    ("--timeout-seconds N", "Stop the job after N seconds, 1 to 600, or to 86400 for agents."),
+    (
+        "--timeout-seconds N",
+        "Stop the job after N seconds, 1 to 600, or to 86400 for agents, images and movies.",
+    ),
     ("--operation-id UUID", "Name the job; repeating a finished one is free."),
     ("--allow-paid", "Allow a charge the owner agreed to."),
 )
@@ -63,7 +66,10 @@ def discovered(entries):
 def option_row(name, specification):
     if "enum" in specification:
         value = "|".join(map(str, specification["enum"]))
-    elif specification.get("format") == "path":
+    elif "path" in (
+        specification.get("format"),
+        specification.get("items", {}).get("format"),
+    ):
         value = "PATH"
     elif specification.get("type") == "boolean":
         value = ""

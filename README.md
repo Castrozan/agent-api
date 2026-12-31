@@ -91,6 +91,11 @@ labels; Gemini labels speakers only up to 15 minutes. They read `GEMINI_API_KEY`
 Whisper runs on the graphics card, a dedicated one first, and on half the processor cores when no card can take the job.
 The default 180 seconds cover about an hour of speech on a dedicated laptop card and about three minutes on a processor
 alone; a longer recording ends in `deadline_exceeded` unless `--timeout-seconds` is raised, up to 600.
+
+Services differ in what they take: `vocabulary` spells names right, `clean` drops filler words, `translate` writes
+English, and `speakers`, `label_speakers`, `entities`, `redact` and `instructions` belong to ElevenLabs. Left without a
+provider, a job goes to the first default that takes every option given. A provider that lacks one refuses with
+`unsupported_option`, naming those that have it.
 Input files must be owned regular files with canonical absolute paths, at most 512 MiB. Their checksums participate in
 operation identity, so replacing a file at the same path conflicts with successful replay.
 
@@ -99,11 +104,12 @@ that answered. `web.scrape` renders a page through Firecrawl. All three are used
 credentials, and rate limits and failures never trigger an account-billed fallback. Searches and page reads run beside
 the two long jobs allowed at one time.
 
-`image.generate` takes `prompt` and draws with the default provider. Write the prompt as a full caption:
-subject, setting, light, style, and any lettering in quotes. `provider` can name `google`, `gemini` or `chatgpt`
-instead: the result then has status `browser_needed` and lists the steps for the calling agent to make the image on that
-site, in the user's own signed-in browser. Without a named provider the
-default order is tried, and a site in it returns the browser steps. Every result names its provider.
+`image.generate` takes `prompt` and draws with the default provider. Write the prompt as a full caption: subject,
+setting, light, style, and any lettering in quotes. `references` gives one to ten pictures to edit, or to keep a
+character, object or style from; every provider takes them. `width` and `height` ask the local model for exact pixels.
+`provider` can name `google`, `gemini` or `chatgpt` instead: the result then has status `browser_needed` and lists the
+steps for the calling agent to make the image on that site, in the user's own signed-in browser. Without a named
+provider the default order is tried, and a site in it returns the browser steps. Every result names its provider.
 
 `image.handwrite` writes words on a blank surface in a picture, such as a chalkboard or a sign, in one of 1,192
 real people's handwriting, because image models draw lettering that looks like a font. It takes the picture, the
@@ -118,10 +124,10 @@ Adding a file adds a guide, and the help of every capability called `NAME.someth
 
 Tools and providers are settings, not code. `api/config/capabilities.json` lists every tool with its inputs, and
 `api/config/providers.json` maps each job to its providers: whether each is `paid`, whether the owner `approved` paying
-for it, its voices, the `use` that help gives for it, and the `default` order used when a request names no provider. A job
-without a `default` requires a provider. The help, the payment check and the
-reported charge all read that mapping. `AGENT_API_PROVIDERS`, or `providersFile` in the Nix package, names an owner's
-file whose jobs override it:
+for it, its voices, the `options` it takes beyond the common inputs, the `use` that help gives for it, and the `default`
+order used when a request names no provider. A job without a `default` requires a provider. The help, the payment check
+and the reported charge all read that mapping. `AGENT_API_PROVIDERS`, or `providersFile` in the Nix package, names an
+owner's file whose jobs override it:
 
 ```json
 {"audio.transcribe": {"default": ["whisper-cpp"]},
@@ -174,10 +180,11 @@ canonical UUID claims one operation transactionally in SQLite. Successful identi
 provider preflight, after checking retained artifact checksums. Changed requests conflict. Running, failed and
 interrupted UUIDs cannot submit again. Deadlines and payment permission are part of request identity.
 
-The API permits two active jobs per state directory, 1–600 seconds per job, 64 KiB of request JSON, 4 MiB of result JSON
-and 512 MiB of retained artifacts per operation. Workers run in separate process groups; deadline cleanup interrupts
-them, then kills an unresponsive group after five seconds. Expired leases release concurrency slots and mark operations
-interrupted without resubmitting them. Retention is persistent; this interface does not delete old jobs.
+The API permits two active jobs per state directory, 1 to 600 seconds per job or up to 86400 for agents, images and
+movies, 64 KiB of request JSON, 4 MiB of result JSON and 512 MiB of retained artifacts per operation. Workers run in
+separate process groups; deadline cleanup interrupts them, then kills an unresponsive group after five seconds. Expired
+leases release concurrency slots and mark operations interrupted without resubmitting them. Retention is persistent;
+this interface does not delete old jobs.
 
 Media child IDs are recorded before dispatch. A local timeout does not cancel a cloud job or establish that it was free.
 Inspect the retained operation and its media child receipt before deciding how to recover. The gateway never retries

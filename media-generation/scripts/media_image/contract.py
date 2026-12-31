@@ -5,7 +5,23 @@ from typing import Callable, Protocol
 
 MAXIMUM_PROMPT_CHARACTERS = 8000
 MAXIMUM_IMAGE_BYTES = 32 * 1024 * 1024
-SUPPORTED_ASPECT_RATIOS = ("1:1", "2:3", "3:2", "9:16", "16:9")
+MAXIMUM_REFERENCES = 10
+SIZE_MULTIPLE = 16
+MINIMUM_SIDE = 256
+MAXIMUM_SIDE = 2048
+MAXIMUM_PIXELS = 1536 * 1536
+SUPPORTED_ASPECT_RATIOS = (
+    "1:1",
+    "2:3",
+    "3:2",
+    "3:4",
+    "4:3",
+    "4:5",
+    "5:4",
+    "9:16",
+    "16:9",
+    "21:9",
+)
 
 
 class ImageError(Exception):
@@ -23,20 +39,32 @@ def validate_operation_id(operation_id):
 
 
 @dataclass(frozen=True)
+class ReferenceImage:
+    path: str
+    sha256: str
+
+
+@dataclass(frozen=True)
 class ImageRequest:
     prompt: str
     model: str
-    aspect_ratio: str
+    aspect_ratio: str | None
     quality: str
     seed: int | None = None
+    width: int | None = None
+    height: int | None = None
+    references: tuple[ReferenceImage, ...] = ()
 
     def __post_init__(self):
         validate_prompt(self.prompt)
         validate_seed(self.seed)
         validate_image_model(self.model)
-        if self.aspect_ratio not in SUPPORTED_ASPECT_RATIOS:
+        if self.aspect_ratio not in (None, *SUPPORTED_ASPECT_RATIOS):
             raise ImageError("unsupported_aspect_ratio")
         validate_image_quality(self.quality)
+        validate_requested_size(self.width, self.height, self.aspect_ratio)
+        if len(self.references) > MAXIMUM_REFERENCES:
+            raise ImageError("too_many_references")
 
 
 @dataclass(frozen=True)
@@ -70,6 +98,24 @@ def validate_image_model(model):
 def validate_image_quality(quality):
     if not isinstance(quality, str) or not 1 <= len(quality) <= 20:
         raise ImageError("invalid_quality")
+
+
+def validate_requested_size(width, height, aspect_ratio):
+    if width is None and height is None:
+        return
+    if width is None or height is None:
+        raise ImageError("width_and_height_required")
+    if aspect_ratio is not None:
+        raise ImageError("size_and_aspect_ratio_conflict")
+    if any(
+        type(side) is not int
+        or side % SIZE_MULTIPLE
+        or not MINIMUM_SIDE <= side <= MAXIMUM_SIDE
+        for side in (width, height)
+    ):
+        raise ImageError("unsupported_size")
+    if width * height > MAXIMUM_PIXELS:
+        raise ImageError("unsupported_size")
 
 
 def validate_image_bytes(image_bytes):

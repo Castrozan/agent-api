@@ -9,6 +9,7 @@ let
     };
   arguments = ''
     prompt_file=$1 output=$2 seed=$3 width=$4 height=$5 steps=$6
+    shift 6
   '';
   linuxWeights =
     fetchModel "leejet/flux-3-image-klein-GGUF" "57dfa91df2284f4985a4107c399d05d12e0f9b63"
@@ -42,18 +43,22 @@ let
   mflux = import ./mflux-package.nix { inherit pkgs; };
   linuxEngine = pkgs.writeShellScript "draw-image" ''
     ${arguments}
+    references=() card_gigabytes=1.6
+    for picture; do references+=(--ref-image "$picture") card_gigabytes=2.8; done
     exec ${pkgs.stable-diffusion-cpp-vulkan}/bin/sd-cli \
       --diffusion-model ${linuxWeights} --llm ${linuxTextReader} --vae ${linuxDecoder} \
       --prompt-file "$prompt_file" --output "$output" --seed "$seed" --width "$width" --height "$height" \
       --steps "$steps" --cfg-scale 1 --sampling-method euler --diffusion-fa --disable-image-metadata \
-      --offload-to-cpu --max-vram 1.6 --vae-tiling
+      --offload-to-cpu --max-vram "$card_gigabytes" --vae-tiling "''${references[@]}"
   '';
   macEngine = pkgs.writeShellScript "draw-image" ''
     ${arguments}
     export HF_HUB_OFFLINE=1 HF_HOME="$PWD/home" MFLUX_CACHE_DIR="$PWD/cache"
-    exec ${mflux}/bin/mflux-generate-flux3 --model ${macModel} \
+    command=mflux-generate-flux3 references=()
+    if [ "$#" -gt 0 ]; then command=mflux-generate-flux3-edit references=(--image-paths "$@"); fi
+    exec "${mflux}/bin/$command" --model ${macModel} \
       --prompt-file "$prompt_file" --output "$output" --seed "$seed" --width "$width" --height "$height" \
-      --steps "$steps" --low-ram --no-metadata
+      --steps "$steps" --low-ram --no-metadata "''${references[@]}"
   '';
 in
 if pkgs.stdenv.hostPlatform.isLinux then linuxEngine else macEngine

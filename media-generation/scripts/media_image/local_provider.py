@@ -7,10 +7,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 
 from media_image.contract import ImageError
-from media_image.discovery import LOCAL_SIZES, LOCAL_STEPS, validate_provider_request
+from media_image.discovery import (
+    DEFAULT_ASPECT_RATIO,
+    LOCAL_SIZES,
+    LOCAL_STEPS,
+    validate_provider_request,
+)
 from media_image.image_decoder import decode_generated_image
+from media_image.references import size_like, write_references
 
-GENERATION_SECONDS = 590
+GENERATION_SECONDS = 1700
 
 
 class LocalImageProvider:
@@ -35,11 +41,14 @@ class LocalImageProvider:
             target = directory / "image.png"
             description = directory / "prompt.txt"
             description.write_text(request.prompt, encoding="utf-8")
+            references = write_references(request.references, directory)
             try:
                 drawing = subprocess.run(
                     [
                         str(argument)
-                        for argument in self.arguments(request, description, target)
+                        for argument in self.arguments(
+                            request, description, target, references
+                        )
                     ],
                     cwd=directory,
                     stdin=subprocess.DEVNULL,
@@ -53,8 +62,15 @@ class LocalImageProvider:
                 raise ImageError("local_generation_failed")
             return decode_generated_image(target.read_bytes())
 
-    def arguments(self, request, description, target):
-        width, height = LOCAL_SIZES[request.aspect_ratio]
+    def size(self, request):
+        if request.width is not None:
+            return request.width, request.height
+        if request.aspect_ratio is None and request.references:
+            return size_like(request.references[0])
+        return LOCAL_SIZES[request.aspect_ratio or DEFAULT_ASPECT_RATIO]
+
+    def arguments(self, request, description, target, references):
+        width, height = self.size(request)
         seed = secrets.randbelow(2**31) if request.seed is None else request.seed
         return [
             self.engine,
@@ -64,4 +80,5 @@ class LocalImageProvider:
             width,
             height,
             LOCAL_STEPS[request.quality],
+            *references,
         ]

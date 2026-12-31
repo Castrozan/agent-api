@@ -80,11 +80,14 @@ def hex_error(directory):
     )
 
 
-def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
-    language_arguments = [] if language == "auto" else ["--language", language]
+def transcribe_with_hex(audio_path, options, directory, timeout_seconds):
+    language = options.get("language", "auto")
+    choices = [] if language == "auto" else ["--language", language]
+    if "model" in options:
+        choices += ["--model", options["model"]]
     try:
         reply = run_tool(
-            [tool("hex"), "transcribe", "--json", *language_arguments, str(audio_path)],
+            [tool("hex"), "transcribe", "--json", *choices, str(audio_path)],
             directory,
             timeout_seconds,
         )
@@ -97,14 +100,22 @@ def transcribe_with_hex(audio_path, language, directory, timeout_seconds):
     return {"provider": "hex", "text": text}
 
 
+def whisper_choices(options):
+    choices = ["--translate"] if options.get("translate") else []
+    if "vocabulary" in options:
+        choices += ["--prompt", ", ".join(options["vocabulary"])]
+        choices.append("--carry-initial-prompt")
+    return choices
+
+
 class ProcessingProvider:
     def preflight(self, request):
         input_file(request.input["path"])
         if needs_credential(request.input.get("provider")):
             credential(request.input["provider"])
+        if request.input.get("translate") and "model_path" not in request.input:
+            raise CapabilityError("translation_model_required")
         if "model_path" in request.input:
-            if request.input["provider"] != "whisper-cpp":
-                raise CapabilityError("model_path_requires_whisper_cpp")
             model = input_file(request.input["model_path"])
             language = request.input.get("language", "auto")
             if ".en." in model.name and language != "en":
@@ -173,13 +184,17 @@ class ProcessingProvider:
         provider = request.input["provider"]
         if provider == "hex":
             return transcribe_with_hex(
-                audio_path, language, directory, request.timeout_seconds
+                audio_path, request.input, directory, request.timeout_seconds
             )
         if needs_credential(provider):
             from agent_api.providers.cloud_transcription import transcribe_in_cloud
 
             return transcribe_in_cloud(
-                provider, audio_path, language, directory, request.timeout_seconds
+                provider,
+                audio_path,
+                request.input,
+                directory,
+                request.timeout_seconds,
             )
         model_path = (
             str(input_file(request.input["model_path"]))
@@ -203,6 +218,7 @@ class ProcessingProvider:
                 "--output-file",
                 str(prefix),
                 "--no-prints",
+                *whisper_choices(request.input),
             ],
             directory,
             request.timeout_seconds,

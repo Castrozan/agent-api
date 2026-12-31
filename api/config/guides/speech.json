@@ -4,15 +4,18 @@
     "Name the provider on every call. ElevenLabs is for big work or when quality matters; Kokoro is fine when that is not required.",
     "Keep one provider, voice and model for all the lines of one piece, or the speaker changes between them.",
     "Write for the ear: short sentences, with punctuation where the voice should pause.",
-    "Set --language pt-br for Brazilian Portuguese; en-us is used when it is left out.",
-    "Keep each call to 4,000 characters at most and split longer text between paragraphs."
+    "Set --language for anything but American English. Kokoro speaks en-us, en-gb, es, fr, hi, it and pt-br; ElevenLabs over 70 languages. Kokoro cannot read Japanese or Chinese here, so use ElevenLabs for them.",
+    "Keep each call to 10,000 characters at most and split longer text between paragraphs. On ElevenLabs give each part its neighbours with --previous-text and --next-text, so that the voice carries on."
   ],
   "styles": {
     "quality": {
       "use": "ElevenLabs: films, long narration, anything people will listen to closely.",
       "advice": [
         "Pick a voice first: media-speech voices --provider elevenlabs lists identifiers, names and preview links. Pass the identifier to --voice, not the name.",
-        "To direct the delivery, add --model eleven_v4 with --directions \"curious, then quietly determined\". Other models refuse directions.",
+        "To direct the delivery, add --directions \"curious, then quietly determined\": it picks eleven_v4. eleven_v3 and eleven_v4_turbo take it too; the other models refuse it.",
+        "Low --stability gives more emotion, high gives an even reading. --speed takes 0.7 to 1.2. --seed repeats a reading you liked.",
+        "To place the voice somewhere: --voice-filter phone, --room hall, --background-noise cafe, --distance 0.6. They cost nothing more. The sound file is mono.",
+        "agent-api run media.providers speech lists the controls each model takes.",
         "ElevenLabs bills the account by use, so settle the words before you generate, and try one short line before a long script.",
         "The full call: agent-api run speech.generate \"It started with a mountain.\" --provider elevenlabs --voice VOICE_ID --model eleven_v4 --directions \"curious, then quietly determined\""
       ]
@@ -20,8 +23,8 @@
     "ordinary": {
       "use": "Kokoro: notices, drafts, tests and other lines where quality is not required.",
       "advice": [
-        "It runs on this machine and needs no voice: each language has one set.",
-        "It takes no directions, so let the words and punctuation carry the tone."
+        "It runs on this machine and needs no voice: each language has one set. media-speech voices --provider kokoro --page-size 100 lists all 41; give --language with a voice of another language.",
+        "It takes no directions, only --speed from 0.5 to 2, so let the words and punctuation carry the tone."
       ],
       "example": "agent-api run speech.generate \"The meeting starts at noon\" --provider kokoro"
     }

@@ -2,7 +2,35 @@ import argparse
 from pathlib import Path
 import os
 
-from media_speech.contract import MAXIMUM_TEXT_CHARACTERS, SUPPORTED_LANGUAGES
+from media_speech.contract import MAXIMUM_TEXT_CHARACTERS
+from media_speech.controls import CHOICES, RANGES
+
+
+def boolean(value):
+    if value not in ("true", "True", "false", "False"):
+        raise argparse.ArgumentTypeError("true or false")
+    return value in ("true", "True")
+
+
+def add_control_arguments(generate):
+    for name, (lowest, highest) in RANGES.items():
+        generate.add_argument(
+            "--" + name.replace("_", "-"),
+            type=float,
+            help=f"{lowest} to {highest}; providers lists which models take it.",
+        )
+    for name, choices in CHOICES.items():
+        generate.add_argument("--" + name.replace("_", "-"), choices=choices)
+    generate.add_argument("--speaker-boost", type=boolean, metavar="true|false")
+    generate.add_argument("--seed", type=int, help="Repeats a reading when it can.")
+    generate.add_argument("--previous-text", help="What was said just before.")
+    generate.add_argument("--next-text", help="What is said just after.")
+    generate.add_argument(
+        "--pronunciation-dictionaries",
+        nargs="+",
+        metavar="ID[:VERSION]",
+        help="Up to 3 dictionaries of the account.",
+    )
 
 
 def build_parser():
@@ -53,13 +81,12 @@ def build_parser():
     )
     generate.add_argument(
         "--directions",
-        help="A delivery cue such as 'curious, then whispers'; requires ElevenLabs eleven_v4. Inline audio tags can also be placed in --text-file.",
+        help="A delivery cue such as 'curious, then whispers'; picks ElevenLabs eleven_v4 when no model is named. Inline audio tags can also be placed in --text-file.",
     )
     generate.add_argument(
         "--language",
         required=True,
-        choices=SUPPORTED_LANGUAGES,
-        help="Requested narration language; see providers for language enforcement.",
+        help="Language of the text, such as en-us, pt-br or ja; see providers.",
     )
     generate.add_argument(
         "--voice",
@@ -71,6 +98,7 @@ def build_parser():
         default=None,
         help="Optional UUID; generated when omitted. Same UUID and request replay locally without generation; changed or failed operations cannot redispatch.",
     )
+    add_control_arguments(generate)
     text = generate.add_mutually_exclusive_group(required=True)
     text.add_argument(
         "--text",

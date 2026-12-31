@@ -5,6 +5,7 @@ from typing import Protocol
 
 from media_image.contract import ImageRequest
 from media_speech.contract import SpeechRequest
+from media_speech.controls import SpeechControls
 from media_speech.delivery import direct_speech_text
 
 
@@ -28,6 +29,7 @@ class NarrationSelection:
     voice: str
     language: str
     directions: str | None = None
+    controls: SpeechControls | None = None
 
     def speech_request(self):
         return SpeechRequest(
@@ -40,6 +42,7 @@ class NarrationSelection:
             ),
             self.voice,
             self.language,
+            self.controls,
         )
 
 

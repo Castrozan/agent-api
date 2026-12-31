@@ -13,12 +13,12 @@ from media_image.contract import (
     validate_operation_id,
 )
 from media_image.discovery import (
-    DEFAULT_ASPECT_RATIO,
     default_model,
     describe_image_providers,
     provider_model,
 )
 from media_image.provider_factory import create_image_provider
+from media_image.references import read_reference
 from media_image.service import ImageService
 from media_video.contract import VideoError
 
@@ -53,7 +53,23 @@ def build_parser():
         help="Use a model ID from providers; defaults to the provider's first.",
     )
     generate.add_argument(
-        "--aspect-ratio", default=DEFAULT_ASPECT_RATIO, choices=SUPPORTED_ASPECT_RATIOS
+        "--aspect-ratio",
+        choices=SUPPORTED_ASPECT_RATIOS,
+        help="Defaults to the shape of the first reference, or 1:1 without one.",
+    )
+    for side in ("--width", "--height"):
+        generate.add_argument(
+            side,
+            type=int,
+            help="Exact pixels in steps of 16, given together instead of --aspect-ratio.",
+        )
+    generate.add_argument(
+        "--references",
+        nargs="+",
+        type=Path,
+        default=[],
+        metavar="PICTURE",
+        help="Up to 10 PNG, JPEG or WebP pictures to edit or to keep a character, object or style from.",
     )
     generate.add_argument(
         "--quality",
@@ -93,7 +109,16 @@ def read_image_request(args):
             prompt = source.read(MAXIMUM_PROMPT_CHARACTERS + 1)
     model = args.model or default_model(args.provider)["model"]
     quality = args.quality or provider_model(args.provider, model)["qualities"][0]
-    return ImageRequest(prompt, model, args.aspect_ratio, quality, args.seed)
+    return ImageRequest(
+        prompt,
+        model,
+        args.aspect_ratio,
+        quality,
+        args.seed,
+        args.width,
+        args.height,
+        tuple(read_reference(path.absolute()) for path in args.references),
+    )
 
 
 def execute_image_command(args):

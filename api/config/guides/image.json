@@ -12,6 +12,19 @@
     "Look at the picture at full size: faces, hands and lettering, then whether the scene makes sense. Is a door blocked, is someone standing where nobody would, does the body do what it should? Change only the words that caused a fault, keep all the others, draw again, and check everything afresh: a new draw can bring back an old fault."
   ],
   "styles": {
+    "references": {
+      "use": "Editing a picture, or keeping one character, object or style the same across pictures.",
+      "advice": [
+        "Give the pictures with --references, once for each, up to 10. Every provider takes them.",
+        "Describe the whole new picture in full, as if there were no reference: the place, the pose, the camera and the light. \"Make it blue\" or \"the same robot on a bench\" leaves the scene to chance and often returns the old pose.",
+        "Name again what must stay the same: the face, hair, clothes, colours and marks of the character.",
+        "Use another --seed than the one that drew the reference: the same seed pulls the new picture towards the old layout.",
+        "To change one thing in a picture, describe the picture as it is with that one thing changed, and leave out --aspect-ratio to keep its shape. The local model has no mask, so look at the rest for small changes.",
+        "For a character in many pictures, first draw a plain sheet of them, whole and evenly lit on an empty background, and give that same sheet every time. Do not chain: a picture made from a picture made from a picture drifts.",
+        "To place things exactly, the local model reads boxes at the end of the prompt: name each thing in the text as <robot_1>, then add [{\"id\": \"robot_1\", \"bbox\": [top, left, bottom, right], \"desc\": \"a teal robot\"}], measured from 0 to 1000."
+      ],
+      "example": "agent-api run image.generate \"A flat colour drawing of a small teal robot with one yellow eye and red boots, sitting on a green park bench under an autumn tree, seen from the side, reading a blue book. Soft afternoon light from the right.\" --references robot.png --aspect-ratio 3:2 --seed 21"
+    },
     "photo": {
       "use": "Anything that should pass for a real photograph: people, streets, shops, animals.",
       "advice": [

@@ -50,15 +50,41 @@ class CloudClient:
         return response.json()
 
 
-def transcribe_with_elevenlabs(client, audio_path, language):
+def elevenlabs_fields(options):
     fields = {
-        "model_id": "scribe_v3",
+        "model_id": options.get("model", "scribe_v3"),
         "timestamps_granularity": "word",
         "diarize": "true",
-        "tag_audio_events": "false",
+        "tag_audio_events": str(options.get("audio_events", False)).lower(),
     }
-    if language != "auto":
-        fields["language_code"] = language
+    if options.get("language", "auto") != "auto":
+        fields["language_code"] = options["language"]
+    if options.get("clean"):
+        fields["no_verbatim"] = "true"
+    for name, field in (
+        ("other_languages", "secondary_language_codes"),
+        ("vocabulary", "keyterms"),
+        ("speakers", "num_speakers"),
+        ("numbers", "numbers_format"),
+        ("instructions", "transcript_edit"),
+        ("seed", "seed"),
+    ):
+        if name in options:
+            fields[field] = options[name]
+    labels = {"names": "infer_speaker_names", "roles": "detect_speaker_roles"}
+    if options.get("label_speakers") in labels:
+        fields[labels[options["label_speakers"]]] = "true"
+    hidden = options.get("redact", [])
+    found = [*options.get("entities", []), *hidden]
+    if found:
+        fields["entity_detection"] = list(dict.fromkeys(found))
+    if hidden:
+        fields["entity_redaction"] = hidden
+    return fields
+
+
+def transcribe_with_elevenlabs(client, audio_path, options):
+    fields = elevenlabs_fields(options)
     with audio_path.open("rb") as audio:
         reply = client.transcribe(
             ELEVENLABS_URL,
@@ -66,17 +92,24 @@ def transcribe_with_elevenlabs(client, audio_path, language):
             data=fields,
             files={"file": (audio_path.name, audio, "audio/wav")},
         )
+    kinds = ("word", "audio_event") if options.get("audio_events") else ("word",)
+    names = reply.get("speaker_names") or {}
     words = [
         {
             "text": word["text"],
             "start": word["start"],
             "end": word["end"],
-            "speaker": word.get("speaker_id"),
+            "speaker": names.get(word.get("speaker_id"), word.get("speaker_id")),
         }
         for word in reply["words"]
-        if word["type"] == "word"
+        if word["type"] in kinds
     ]
-    return fields["model_id"], reply["text"], words
+    extras = {
+        name: reply[name]
+        for name in ("edited_transcript", "entities")
+        if reply.get(name) is not None
+    }
+    return fields["model_id"], reply["text"], words, extras
 
 
 def upload_to_gemini(client, audio_path, headers):
@@ -106,11 +139,31 @@ def upload_to_gemini(client, audio_path, headers):
         ).json()["file"]
 
 
-def transcribe_with_gemini(client, audio_path, language):
-    headers = {"x-goog-api-key": credential("gemini")}
+def gemini_mode(audio_path, options):
+    if "source_text" in options:
+        return {"type": "smart", "source_text": options["source_text"]}
+    if options.get("clean"):
+        return {"type": "smart"}
     mode = {"type": "verbatim", "timestamp_granularities": ["word"]}
     if audio_path.stat().st_size / WAV_BYTES_PER_SECOND <= GEMINI_SPEAKER_LIMIT_SECONDS:
         mode["diarization_mode"] = "speaker"
+    return mode
+
+
+def gemini_settings(audio_path, options):
+    language = options.get("language", "auto")
+    languages = [] if language == "auto" else [language]
+    settings = {
+        "language_codes": [*languages, *options.get("other_languages", [])],
+        "mode": gemini_mode(audio_path, options),
+    }
+    if "vocabulary" in options:
+        settings["custom_vocabulary"] = options["vocabulary"]
+    return settings
+
+
+def transcribe_with_gemini(client, audio_path, options):
+    headers = {"x-goog-api-key": credential("gemini")}
     uploaded = upload_to_gemini(client, audio_path, headers)
     try:
         reply = client.transcribe(
@@ -123,10 +176,7 @@ def transcribe_with_gemini(client, audio_path, language):
                     {"type": "audio", "uri": uploaded["uri"], "mime_type": "audio/wav"}
                 ],
                 "generation_config": {
-                    "transcription_config": {
-                        "language_codes": [] if language == "auto" else [language],
-                        "mode": mode,
-                    }
+                    "transcription_config": gemini_settings(audio_path, options)
                 },
             },
         )
@@ -155,6 +205,7 @@ def transcribe_with_gemini(client, audio_path, language):
         GEMINI_MODEL,
         "".join(content.get("text") or "" for content in contents),
         words,
+        {},
     )
 
 
@@ -199,21 +250,24 @@ TRANSCRIBERS = {
 }
 
 
-def transcribe_in_cloud(provider, audio_path, language, directory, timeout_seconds):
+def transcribe_in_cloud(provider, audio_path, options, directory, timeout_seconds):
     try:
         with CloudClient(directory, timeout_seconds) as client:
-            model, text, words = TRANSCRIBERS[provider](client, audio_path, language)
+            model, text, words, extras = TRANSCRIBERS[provider](
+                client, audio_path, options
+            )
     except (KeyError, TypeError, ValueError, AttributeError):
         raise CapabilityError("invalid_provider_response") from None
     if not text.strip():
         raise CapabilityError("no_speech")
     (directory / "transcript.txt").write_text(text)
+    answer = {"provider": provider, "model": model, "text": text, **extras}
+    if not words:
+        return answer
     (directory / "transcript.json").write_text(json.dumps(words, ensure_ascii=False))
     (directory / "transcript.srt").write_text(subtitles(words))
     return {
-        "provider": provider,
-        "model": model,
-        "text": text,
+        **answer,
         "words": "transcript.json",
         "subtitles": "transcript.srt",
         "speakers": sorted({word["speaker"] for word in words if word["speaker"]}),

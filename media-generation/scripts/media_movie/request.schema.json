@@ -29,7 +29,11 @@
       "$ref": "#/$defs/dimension"
     },
     "fps": {
-      "enum": [24, 25, 30]
+      "enum": [
+        24,
+        25,
+        30
+      ]
     },
     "scenes": {
       "type": "array",
@@ -56,7 +60,10 @@
     "scene": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["image", "narration"],
+      "required": [
+        "image",
+        "narration"
+      ],
       "properties": {
         "image": {
           "$ref": "#/$defs/image"
@@ -70,17 +77,27 @@
           "maximum": 600
         },
         "motion": {
-          "enum": ["static", "zoom_in"]
+          "enum": [
+            "static",
+            "zoom_in"
+          ]
         }
       }
     },
     "image": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider", "model", "prompt", "aspect_ratio", "quality"],
+      "required": [
+        "provider",
+        "model",
+        "prompt",
+        "quality"
+      ],
       "properties": {
         "provider": {
-          "enum": ["local"]
+          "enum": [
+            "local"
+          ]
         },
         "model": {
           "type": "string",
@@ -92,7 +109,18 @@
           "maxLength": 8000
         },
         "aspect_ratio": {
-          "enum": ["1:1", "2:3", "3:2", "9:16", "16:9"]
+          "enum": [
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
+            "9:16",
+            "16:9",
+            "21:9"
+          ]
         },
         "quality": {
           "type": "string",
@@ -102,16 +130,50 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2147483647
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "description": "Absolute paths of pictures to edit, or to keep a character, object or style from across scenes."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 2048,
+          "multipleOf": 16,
+          "description": "Exact pixels, in steps of 16, with height and without aspect_ratio; at most 1536x1536 in all."
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 2048,
+          "multipleOf": 16,
+          "description": "Exact pixels, with width."
         }
       }
     },
     "narration": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["provider", "model", "text", "voice", "language"],
+      "required": [
+        "provider",
+        "model",
+        "text",
+        "voice",
+        "language"
+      ],
       "properties": {
         "provider": {
-          "enum": ["elevenlabs", "kokoro"]
+          "enum": [
+            "elevenlabs",
+            "kokoro"
+          ]
         },
         "model": {
           "type": "string",
@@ -120,20 +182,136 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4000
+          "maxLength": 8000
         },
         "voice": {
           "type": "string",
           "minLength": 1
         },
         "language": {
-          "enum": ["en-us", "pt-br"]
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[a-z]{2})?$"
         },
         "directions": {
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
           "pattern": "^[^\\[\\]\\u0000-\\u001f]+$"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2,
+          "description": "1 is normal. elevenlabs takes 0.7 to 1.2."
+        },
+        "stability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Low is more emotional, high is more even."
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How closely to follow the original voice."
+        },
+        "style": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Exaggerates the voice's style; eleven_multilingual_v2 only."
+        },
+        "speaker_boost": {
+          "type": "boolean",
+          "description": "Closer to the original speaker; eleven_multilingual_v2 only."
+        },
+        "clone_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much a professional voice clone keeps of its samples; eleven_v4 only."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Repeats a reading as closely as the service can."
+        },
+        "previous_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What was said just before, so that this line continues it."
+        },
+        "next_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What is said just after."
+        },
+        "text_normalization": {
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "description": "Whether numbers and dates are spelled out."
+        },
+        "pronunciation_dictionaries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": "Identifiers of the account's dictionaries, as ID or ID:VERSION."
+        },
+        "voice_filter": {
+          "enum": [
+            "old_radio",
+            "robot",
+            "cheap_microphone",
+            "phone",
+            "low_quality_phone",
+            "bright_phone"
+          ],
+          "description": "Makes the voice sound as through this."
+        },
+        "room": {
+          "enum": [
+            "small_room",
+            "big_room",
+            "hall",
+            "tunnel",
+            "street",
+            "valley",
+            "forest"
+          ],
+          "description": "Echo of this place."
+        },
+        "room_level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much echo, with room; 1 when left out."
+        },
+        "background_noise": {
+          "enum": [
+            "call_center",
+            "cafe",
+            "city",
+            "keyboard"
+          ],
+          "description": "Sound under the voice."
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How far the speaker is from the microphone."
         }
       }
     }

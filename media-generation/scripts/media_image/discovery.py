@@ -1,11 +1,24 @@
-from media_image.contract import MAXIMUM_PROMPT_CHARACTERS, ImageError
+from media_image.contract import (
+    MAXIMUM_PIXELS,
+    MAXIMUM_PROMPT_CHARACTERS,
+    MAXIMUM_REFERENCES,
+    MAXIMUM_SIDE,
+    MINIMUM_SIDE,
+    SIZE_MULTIPLE,
+    ImageError,
+)
 
 LOCAL_SIZES = {
     "1:1": (1024, 1024),
     "2:3": (832, 1248),
     "3:2": (1248, 832),
+    "3:4": (880, 1184),
+    "4:3": (1184, 880),
+    "4:5": (912, 1136),
+    "5:4": (1136, 912),
     "9:16": (768, 1344),
     "16:9": (1344, 768),
+    "21:9": (1536, 656),
 }
 LOCAL_MODEL = "flux.3-image-klein"
 LOCAL_STEPS = {"standard": 16}
@@ -20,7 +33,7 @@ def describe_image_providers():
                 "execution": "local",
                 "requires_payment": False,
                 "requires_credentials": False,
-                "operations": ["text_to_image"],
+                "operations": ["text_to_image", "references_to_image", "edit_image"],
                 "output_formats": ["png"],
                 "maximum_prompt_characters": MAXIMUM_PROMPT_CHARACTERS,
                 "models": [
@@ -29,6 +42,18 @@ def describe_image_providers():
                         "aspect_ratios": list(LOCAL_SIZES),
                         "qualities": list(LOCAL_STEPS),
                         "seed": True,
+                        "references": {
+                            "maximum": MAXIMUM_REFERENCES,
+                            "formats": ["png", "jpeg", "webp"],
+                            "without_size": "keeps the shape of the first",
+                        },
+                        "size": {
+                            "multiple_of": SIZE_MULTIPLE,
+                            "minimum_side": MINIMUM_SIDE,
+                            "maximum_side": MAXIMUM_SIDE,
+                            "maximum_pixels": MAXIMUM_PIXELS,
+                        },
+                        "layout": "bounding boxes written in the prompt",
                         "delivery_instructions": "prompt",
                         "usage": "not_applicable",
                     }
@@ -77,7 +102,7 @@ def provider_model(provider_name, model_name):
 
 def validate_provider_request(provider_name, request):
     model = provider_model(provider_name, request.model)
-    if request.aspect_ratio not in model["aspect_ratios"]:
+    if request.aspect_ratio not in (None, *model["aspect_ratios"]):
         raise ImageError("unsupported_aspect_ratio")
     if request.quality not in model["qualities"]:
         raise ImageError("unsupported_quality")

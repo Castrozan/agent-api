@@ -26,9 +26,11 @@ Voice discovery generates no audio and creates no operation receipt. Kokoro list
 
 ElevenLabs reads an explicit `ELEVENLABS_API_KEY` environment value first, then the agenix-deployed `~/.secrets/elevenlabs-api-key` file. The shared secret declaration encrypts the credential for every configured host; plaintext stays outside the Nix store and repository. Obtain a voice available to your account; voice rights and account pricing require separate verification. Requests default to Multilingual v2; select a discovered model with `--model`. Both use the [timestamp endpoint](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps) with `pcm_24000`; automatic retries are disabled. Multilingual v2 does not support language enforcement through `language_code`, so verify the generated narration's language. Eleven v4 accepts only primary language codes and rejects regional ones, so `pt-br` sends `pt` and the spoken text gains a `strong Brazilian Portuguese accent` [audio tag](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) beside any `--directions`; models without audio tags cannot be steered to a region.
 
-Kokoro runs the optimized INT8 export from [model-files-v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) with two CPU inference threads. The v1.1 release’s INT8 export uses a ConvInteger operator unsupported by the pinned CPU runtime; the model and voices are fetched independently with fixed hashes. Supported voices are `pf_dora`, `pm_alex`, `pm_santa` for `pt-br`, and `af_heart`, `af_bella`, `am_adam` for `en-us`. [Kokoro's model card](https://huggingface.co/hexgrad/Kokoro-82M) documents Apache-2.0 weights; the runtime and phonemizer have their own licenses. Nix supplies Python, ONNX Runtime, model files and eSpeak. The package uses Phonemizer 3.4; its Darwin-only dlinfo override excludes Linux filesystem tests that assume shared-cache system libraries exist as files. Imports and real synthesis validate the actual Darwin path.
+Kokoro runs the optimized INT8 export from [model-files-v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) with two CPU inference threads. The v1.1 release’s INT8 export uses a ConvInteger operator unsupported by the pinned CPU runtime; the model and voices are fetched independently with fixed hashes. It offers the 41 voices of `en-us`, `en-gb`, `es`, `fr`, `hi`, `it` and `pt-br`, and `--speed` from 0.5 to 2. The Japanese and Chinese voices are left out: Kokoro reads those scripts with separate language packages that this one does not carry. [Kokoro's model card](https://huggingface.co/hexgrad/Kokoro-82M) documents Apache-2.0 weights; the runtime and phonemizer have their own licenses. Nix supplies Python, ONNX Runtime, model files and eSpeak. The package uses Phonemizer 3.4; its Darwin-only dlinfo override excludes Linux filesystem tests that assume shared-cache system libraries exist as files. Imports and real synthesis validate the actual Darwin path.
 
-The text limit is 4,000 characters. Omitting `--operation-id` creates a new UUID, printed before dispatch and included in the result. Supply `--operation-id` with a UUID to reuse a successful operation without generating again. The receipt verifies the audio checksum before replay. Changed requests conflict; interrupted or failed operations never dispatch again under that UUID. Inspect their receipts before starting another operation.
+The text limit is 10,000 characters, or 5,000 for `eleven_v3`.
+
+`providers` lists under `controls` what each model takes. ElevenLabs takes `--speed`, `--stability`, `--similarity`, `--seed`, `--text-normalization`, `--pronunciation-dictionaries` and the sound effects `--voice-filter`, `--room`, `--room-level`, `--background-noise` and `--distance`. `--style` and `--speaker-boost` belong to `eleven_multilingual_v2`, `--clone-strength` to v4, and `--previous-text` and `--next-text` to every model but `eleven_v3`. A control the model lacks is refused before anything is sent. The result stays mono, so the service's stereo panning is not offered. Omitting `--operation-id` creates a new UUID, printed before dispatch and included in the result. Supply `--operation-id` with a UUID to reuse a successful operation without generating again. The receipt verifies the audio checksum before replay. Changed requests conflict; interrupted or failed operations never dispatch again under that UUID. Inspect their receipts before starting another operation.
 
 Receipts record measured audio metadata, provider identity, execution time, peak process memory and available usage evidence. ElevenLabs character alignment carries the provider's text and whether it matches the input. Kokoro reports alignment unavailable; caption timing needs a separate aligner. A local provider charge of zero excludes electricity and hardware. Cloud charges remain unknown, including on failure; reported character usage is not a dollar quote. The speech API does not enforce episode budgets or implement charge reconciliation, streaming or Shorts publishing.
 
@@ -72,8 +74,15 @@ Rendering and verification run without a shell, with private bounded logs and pr
 
 `media-image` draws one PNG on this machine with FLUX.3 Image Klein, run by MLX on an Apple silicon Mac with macOS 26 or
 later and by stable-diffusion.cpp on Linux. It has no provider charge and sends the prompt nowhere. Only the prompt is
-needed; `--aspect-ratio` defaults to `1:1`. The model was trained on long captions, so describe the subject, setting,
-light and style, and put any lettering in quotes.
+needed; `--aspect-ratio` defaults to `1:1`, and `--width` with `--height` asks for exact pixels instead. The model was
+trained on long captions, so describe the subject, setting, light and style, and put any lettering in quotes.
+
+`--references` takes one to ten PNG, JPEG or WebP pictures, to edit one or to keep a character, object or style. The
+caption still describes the whole new picture, because the model follows the words for the scene and the pictures for
+what things look like. Without a size the result keeps the shape of the first reference. Each reference is reduced to
+about one megapixel, and its checksum is part of the request. Boxes written in the caption as the
+[model's documentation](https://docs.bfl.ai/flux_3/flux3_image_bounding_boxes) shows place each element. The model is
+distilled, so it takes no negative prompt and no guidance strength, and it has no mask for changing one area only.
 
 The weights come under the [FLUX Kommunity License](https://huggingface.co/black-forest-labs/flux-3-image-klein): free
 for non-commercial use, and for commercial use by a person or company, affiliates included, with yearly revenue under
@@ -83,17 +92,18 @@ US$5 million. Review images before publishing them, and disclose that they are A
 media-image providers
 media-image generate --prompt 'A lighthouse at dusk, oil painting'
 media-image generate --aspect-ratio 16:9 --seed 7 --prompt-file image.txt
+media-image generate --references robot.png --aspect-ratio 3:2 --prompt-file robot-on-a-bench.txt
 media-image validate --prompt 'A lighthouse at dusk'
 media-image inspect OPERATION_UUID
 ```
 
-The weights, text reader and decoder ship with the package, 5.3 GB together on a Mac and 6.4 GB on Linux. Linux uses the graphics card through Vulkan and keeps the weights in main memory, so a 4 GB card is enough. Images are drawn one at a time per user; a second request waits for the first. An image takes about three to six minutes, and generation stops at 590 seconds.
+The weights, text reader and decoder ship with the package, 5.3 GB together on a Mac and 6.4 GB on Linux. Linux uses the graphics card through Vulkan and keeps the weights in main memory, so a 4 GB card is enough. Images are drawn one at a time per user; a second request waits for the first. An image takes about three to six minutes, more with references, and generation stops at 1700 seconds.
 
 State defaults to `$XDG_STATE_HOME/media-image`. Successful receipts retain the fully decoded PNG, measured dimensions and checksum. A canonical UUID owns one operation: same-request success replays with checksum verification; changed requests conflict, and incomplete jobs never redispatch under that UUID. PNG size is capped at 32 MiB and 20 million pixels.
 
 ## Directed narration and finished movies
 
-Select ElevenLabs `eleven_v4` to carry delivery instructions as [audio tags](https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/how-do-audio-tags-work-with-eleven-v3-and-v4). `--directions` prefixes a cue; per-line audio tags can also live in the narration file. Other models reject this control. Tags count toward the existing narration character limit. The provider's alignment may contain tags and normalized text, so inspect its match evidence before captioning.
+ElevenLabs `eleven_v4`, `eleven_v4_turbo` and `eleven_v3` carry delivery instructions as [audio tags](https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/how-do-audio-tags-work-with-eleven-v3-and-v4). `--directions` prefixes a cue and picks `eleven_v4` when no model is named; per-line audio tags can also live in the narration file. Other models reject this control. Tags count toward the existing narration character limit. The provider's alignment may contain tags and normalized text, so inspect its match evidence before captioning.
 
 ```sh
 media-speech generate --provider elevenlabs --model eleven_v4 \

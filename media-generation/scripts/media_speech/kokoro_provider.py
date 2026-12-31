@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from media_speech.contract import SpeechError, SpeechRequest, SynthesizedSpeech
+from media_speech.delivery import require_supported_request
 from media_speech.discovery import (
     SpeechCapabilities,
     SpeechVoice,
@@ -8,13 +9,26 @@ from media_speech.discovery import (
     VoiceQuery,
 )
 
-KOKORO_VOICES = (
-    SpeechVoice("af_heart", "Heart", "en-us"),
-    SpeechVoice("af_bella", "Bella", "en-us"),
-    SpeechVoice("am_adam", "Adam", "en-us"),
-    SpeechVoice("pf_dora", "Dora", "pt-br"),
-    SpeechVoice("pm_alex", "Alex", "pt-br"),
-    SpeechVoice("pm_santa", "Santa", "pt-br"),
+KOKORO_LANGUAGES = {
+    "a": "en-us",
+    "b": "en-gb",
+    "e": "es",
+    "f": "fr",
+    "h": "hi",
+    "i": "it",
+    "p": "pt-br",
+}
+ESPEAK_LANGUAGES = {"fr": "fr-fr"}
+KOKORO_VOICE_NAMES = """
+af_heart af_alloy af_aoede af_bella af_jessica af_kore af_nicole af_nova af_river af_sarah af_sky
+am_adam am_echo am_eric am_fenrir am_liam am_michael am_onyx am_puck am_santa
+bf_alice bf_emma bf_isabella bf_lily bm_daniel bm_fable bm_george bm_lewis
+ef_dora em_alex em_santa ff_siwis hf_alpha hf_beta hm_omega hm_psi if_sara im_nicola
+pf_dora pm_alex pm_santa
+""".split()
+KOKORO_VOICES = tuple(
+    SpeechVoice(name, name.split("_")[1].capitalize(), KOKORO_LANGUAGES[name[0]])
+    for name in KOKORO_VOICE_NAMES
 )
 
 
@@ -56,6 +70,7 @@ class KokoroSpeechProvider:
             "unavailable",
             True,
             "bundled",
+            tuple(KOKORO_LANGUAGES.values()),
         )
 
     def __init__(
@@ -67,6 +82,7 @@ class KokoroSpeechProvider:
         self.espeak_data = espeak_data
 
     def preflight(self, request: SpeechRequest):
+        require_supported_request(self.name, self.model, request)
         if not any(
             voice.voice_id == request.voice and voice.language == request.language
             for voice in KOKORO_VOICES
@@ -103,7 +119,10 @@ class KokoroSpeechProvider:
             ),
         )
         audio, sample_rate = runtime.create(
-            request.text, voice=request.voice, lang=request.language
+            request.text,
+            voice=request.voice,
+            speed=(request.controls and request.controls.speed) or 1.0,
+            lang=ESPEAK_LANGUAGES.get(request.language, request.language),
         )
         if audio.ndim != 1 or not numpy.isfinite(audio).all():
             raise SpeechError("invalid_audio")

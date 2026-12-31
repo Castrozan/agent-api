@@ -3,7 +3,7 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
-from agent_api.browser_images import browser_image
+from agent_api.browser_images import browser_image, browser_providers
 from agent_api.configuration import job_settings, provider_settings
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError
 from agent_api.files import file_digest, input_file, write_json
@@ -24,7 +24,8 @@ def media_command(request, directory, operation_id):
         return command + ["--request-file", str(path)]
     command.extend(["--operation-id", operation_id])
     for name, value in request.input.items():
-        command.extend(["--" + name.replace("_", "-"), str(value)])
+        command.append("--" + name.replace("_", "-"))
+        command.extend(map(str, value) if isinstance(value, list) else [str(value)])
     return command
 
 
@@ -35,6 +36,12 @@ def media_artifact_source(artifact):
         return None
     path = Path(artifact["path"])
     return input_file(str(path)) if path.is_absolute() else None
+
+
+def with_browser_sites(request, result):
+    if request.input.get("kind") == "image":
+        result["providers"] += browser_providers()
+    return result
 
 
 def retain_media_artifact(source, target, artifact):
@@ -86,7 +93,7 @@ class MediaProvider:
             )
         result = json.loads(run_tool(command, directory, request.timeout_seconds))
         if discovery:
-            return result
+            return with_browser_sites(request, result)
         if result.get("status") != "succeeded":
             raise CapabilityError("media_operation_failed")
         self.retain_artifacts(result, directory)

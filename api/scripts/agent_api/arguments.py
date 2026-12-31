@@ -8,6 +8,7 @@ from agent_api.suggestions import option_name, positional_fields, run_command
 
 VALUED_CONTROLS = ("--input", "--input-file", "--operation-id", "--timeout-seconds")
 CONTROLS = (*VALUED_CONTROLS, "--allow-paid")
+WORD_LISTS = ("command", "choices")
 
 
 def usage_error(message, next_step):
@@ -21,15 +22,25 @@ def parsed_json(text):
         return None
 
 
-def field_value(specification, text):
+def field_value(field, specification, text):
     kind = specification.get("type")
     if kind == "string" or kind is None:
         return text
     if kind == "array":
         value = parsed_json(text)
-        return value if isinstance(value, list) else shlex.split(text)
+        if isinstance(value, list):
+            return value
+        return shlex.split(text) if field in WORD_LISTS else [text]
     value = parsed_json(text)
     return text if value is None else value
+
+
+def real_paths(value, specification):
+    if isinstance(value, list):
+        return [real_paths(item, specification.get("items", {})) for item in value]
+    if value and isinstance(value, str) and specification.get("format") == "path":
+        return os.path.realpath(os.path.expanduser(value))
+    return value
 
 
 class RunArguments:
@@ -105,11 +116,15 @@ class RunArguments:
                 )
 
     def set_field(self, field, text):
+        value = field_value(field, self.specification(field), text)
+        if isinstance(value, list) and field in self.fields:
+            self.fields[field] += value
+            return
         if field in self.fields:
             raise usage_error(
                 f"{field} is given twice.", f"Keep one {option_name(field)}."
             )
-        self.fields[field] = field_value(self.specification(field), text)
+        self.fields[field] = value
 
     def plain_fields(self):
         values = self.values
@@ -138,7 +153,7 @@ class RunArguments:
         if len(values) > len(names):
             self.refuse_extra(names, values)
         for name, value in zip(names, values):
-            self.fields[name] = field_value(properties[name], value)
+            self.fields[name] = field_value(name, properties[name], value)
         return self.fields
 
     def add_plain(self, name, value):
@@ -180,10 +195,6 @@ class RunArguments:
     def with_real_paths(self, inputs):
         properties = self.entry["input_schema"]["properties"]
         return {
-            name: os.path.realpath(os.path.expanduser(value))
-            if value
-            and isinstance(value, str)
-            and properties.get(name, {}).get("format") == "path"
-            else value
+            name: real_paths(value, properties.get(name, {}))
             for name, value in inputs.items()
         }

@@ -1,4 +1,7 @@
+from dataclasses import fields
+
 from media_image.contract import ImageRequest, validate_operation_id
+from media_image.references import read_reference
 from media_movie.contract import (
     ImageSelection,
     MovieError,
@@ -6,6 +9,9 @@ from media_movie.contract import (
     MovieScene,
     NarrationSelection,
 )
+from media_speech.controls import SpeechControls, read_controls
+
+CONTROL_NAMES = tuple(field.name for field in fields(SpeechControls))
 
 
 def require_fields(value, required, optional=()):
@@ -15,6 +21,22 @@ def require_fields(value, required, optional=()):
         or set(value) - set(required) - set(optional)
     ):
         raise MovieError("invalid_request")
+
+
+def read_references(paths):
+    if not isinstance(paths, list) or not all(isinstance(path, str) for path in paths):
+        raise MovieError("invalid_request")
+    return tuple(map(read_reference, paths))
+
+
+def read_narration(narration):
+    controls = {
+        name: value for name, value in narration.items() if name in CONTROL_NAMES
+    }
+    spoken = {
+        name: value for name, value in narration.items() if name not in CONTROL_NAMES
+    }
+    return NarrationSelection(**spoken, controls=read_controls(controls))
 
 
 def read_movie_request(document):
@@ -36,12 +58,14 @@ def read_movie_request(document):
         image = scene["image"]
         narration = scene["narration"]
         require_fields(
-            image, ("provider", "model", "prompt", "aspect_ratio", "quality"), ("seed",)
+            image,
+            ("provider", "model", "prompt", "quality"),
+            ("aspect_ratio", "seed", "width", "height", "references"),
         )
         require_fields(
             narration,
             ("provider", "model", "text", "voice", "language"),
-            ("directions",),
+            ("directions", *CONTROL_NAMES),
         )
         scenes.append(
             MovieScene(
@@ -50,12 +74,15 @@ def read_movie_request(document):
                     ImageRequest(
                         image["prompt"],
                         image["model"],
-                        image["aspect_ratio"],
+                        image.get("aspect_ratio"),
                         image["quality"],
                         image.get("seed"),
+                        image.get("width"),
+                        image.get("height"),
+                        read_references(image.get("references", [])),
                     ),
                 ),
-                NarrationSelection(**narration),
+                read_narration(narration),
                 scene.get("duration_seconds"),
                 scene.get("motion", "static"),
             )

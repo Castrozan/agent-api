@@ -138,19 +138,50 @@
       "providers": {
         "hex": {
           "paid": false,
-          "command": "hex"
+          "command": "hex",
+          "options": [
+            "language",
+            "model"
+          ]
         },
         "whisper-cpp": {
           "paid": false,
-          "selected_by": "model_path"
+          "options": [
+            "language",
+            "model_path",
+            "vocabulary",
+            "translate"
+          ]
         },
         "elevenlabs": {
           "paid": true,
-          "approved": true
+          "approved": true,
+          "options": [
+            "language",
+            "other_languages",
+            "model",
+            "vocabulary",
+            "clean",
+            "speakers",
+            "label_speakers",
+            "audio_events",
+            "numbers",
+            "instructions",
+            "entities",
+            "redact",
+            "seed"
+          ]
         },
         "gemini": {
           "paid": false,
-          "use": "speaker labels, up to 15 minutes of audio"
+          "use": "speaker labels, up to 15 minutes of audio",
+          "options": [
+            "language",
+            "other_languages",
+            "vocabulary",
+            "clean",
+            "source_text"
+          ]
         }
       }
     },
@@ -161,14 +192,43 @@
           "paid": false,
           "voices": {
             "en-us": "af_heart",
-            "pt-br": "pf_dora"
+            "en-gb": "bf_emma",
+            "pt-br": "pf_dora",
+            "es": "ef_dora",
+            "fr": "ff_siwis",
+            "hi": "hf_alpha",
+            "it": "if_sara"
           },
-          "use": "ordinary lines"
+          "use": "ordinary lines",
+          "options": [
+            "model",
+            "speed"
+          ]
         },
         "elevenlabs": {
           "paid": true,
           "approved": true,
-          "use": "big work or when quality matters, with a --voice"
+          "use": "big work or when quality matters, with a --voice",
+          "options": [
+            "model",
+            "directions",
+            "speed",
+            "stability",
+            "similarity",
+            "style",
+            "speaker_boost",
+            "clone_strength",
+            "seed",
+            "previous_text",
+            "next_text",
+            "text_normalization",
+            "pronunciation_dictionaries",
+            "voice_filter",
+            "room",
+            "room_level",
+            "background_noise",
+            "distance"
+          ]
         }
       }
     },
@@ -179,7 +239,15 @@
       ],
       "providers": {
         "local": {
-          "paid": false
+          "paid": false,
+          "options": [
+            "model",
+            "quality",
+            "seed",
+            "references",
+            "width",
+            "height"
+          ]
         },
         "google": {
           "paid": false,
@@ -187,24 +255,36 @@
             "address": "https://www.google.com/",
             "first": " Press its 'Create images' button; the message box then says 'Describe your idea', and the 'AI Mode' button beside it sends.",
             "seconds": 10,
-            "finished": "The reply holds an image whose alternative text is 'AI generated image'."
-          }
+            "finished": "The reply holds an image whose alternative text is 'AI generated image'.",
+            "maximum_references": 10
+          },
+          "options": [
+            "references"
+          ]
         },
         "gemini": {
           "paid": false,
           "site": {
             "address": "https://gemini.google.com/app",
             "seconds": 20,
-            "finished": "The reply says the image is ready and the page holds an image about 1024 pixels wide. The send button appears once the box has text; do not confuse it with the button that adds files."
-          }
+            "finished": "The reply says the image is ready and the page holds an image about 1024 pixels wide. The send button appears once the box has text; do not confuse it with the button that adds files. The first attached picture ever sent brings up Google's rules for uploaded files, which only the user may accept.",
+            "maximum_references": 10
+          },
+          "options": [
+            "references"
+          ]
         },
         "chatgpt": {
           "paid": false,
           "site": {
             "address": "https://chatgpt.com/",
             "seconds": 60,
-            "finished": "The page holds an image whose alternative text starts with 'Generated image'. If two are offered, take one and leave the comparison unanswered."
-          }
+            "finished": "The page holds an image whose alternative text starts with 'Generated image'. If two are offered, take one and leave the comparison unanswered.",
+            "maximum_references": 10
+          },
+          "options": [
+            "references"
+          ]
         }
       }
     },

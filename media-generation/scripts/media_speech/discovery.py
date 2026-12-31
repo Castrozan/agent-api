@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from media_speech.contract import (
+    LANGUAGE,
     MAXIMUM_TEXT_CHARACTERS,
-    SUPPORTED_LANGUAGES,
     SpeechError,
     validate_voice_identifier,
 )
@@ -19,7 +19,7 @@ class SpeechCapabilities:
     alignment: str
     language_enforcement: bool
     voice_catalog: str
-    languages: tuple[str, ...] = SUPPORTED_LANGUAGES
+    languages: tuple[str, ...]
     maximum_text_characters: int = MAXIMUM_TEXT_CHARACTERS
 
 
@@ -54,7 +54,7 @@ class SpeechVoice:
         if (
             not isinstance(self.name, str)
             or not self.name
-            or (self.language is not None and self.language not in SUPPORTED_LANGUAGES)
+            or (self.language is not None and not LANGUAGE.fullmatch(self.language))
             or (self.preview_url is not None and not isinstance(self.preview_url, str))
         ):
             raise SpeechError("invalid_voice_descriptor")

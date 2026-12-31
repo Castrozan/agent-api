@@ -72,17 +72,18 @@ def validate_url_authority(parsed):
 DEFAULT_TIMEOUT_SECONDS = 180
 MAXIMUM_TIMEOUT_SECONDS = 600
 SLOW_CAPABILITIES = {
-    "image.generate": 600,
-    "movie.generate": 600,
+    "image.generate": 1800,
+    "movie.generate": 3600,
     "agent.run": 3600,
     "agent.swarm": 3600,
 }
-MAXIMUM_AGENT_TIMEOUT_SECONDS = 86400
+MAXIMUM_LONG_TIMEOUT_SECONDS = 86400
+LONG_CAPABILITIES = ("agent.run", "agent.swarm", "image.generate", "movie.generate")
 
 
 def maximum_timeout(capability):
-    if capability in ("agent.run", "agent.swarm"):
-        return MAXIMUM_AGENT_TIMEOUT_SECONDS
+    if capability in LONG_CAPABILITIES:
+        return MAXIMUM_LONG_TIMEOUT_SECONDS
     return MAXIMUM_TIMEOUT_SECONDS
 
 

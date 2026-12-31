@@ -8,6 +8,16 @@ from media_video.deadline import ExecutionDeadline
 from media_video.process import CommandRunner
 
 
+def option_arguments(options):
+    arguments = []
+    for name, value in options.items():
+        if value is None or value == []:
+            continue
+        values = value if isinstance(value, (list, tuple)) else (value,)
+        arguments.extend(("--" + name.replace("_", "-"), *map(str, values)))
+    return arguments
+
+
 class MovieAssetGateway:
     def __init__(
         self,
@@ -41,7 +51,7 @@ class MovieAssetGateway:
                     ],
                     directory,
                     logs,
-                    ExecutionDeadline(600),
+                    ExecutionDeadline(1750),
                 )
             except VideoError as error:
                 raise MovieError(
@@ -57,13 +67,22 @@ class MovieAssetGateway:
             selection.provider,
             "--model",
             request.model,
-            "--aspect-ratio",
-            request.aspect_ratio,
             "--quality",
             request.quality,
         ]
-        if request.seed is not None:
-            arguments.extend(("--seed", str(request.seed)))
+        arguments.extend(
+            option_arguments(
+                {
+                    "aspect_ratio": request.aspect_ratio,
+                    "seed": request.seed,
+                    "width": request.width,
+                    "height": request.height,
+                    "references": [
+                        reference.path for reference in request.references
+                    ],
+                }
+            )
+        )
         if operation_id is not None:
             arguments.extend(("--operation-id", operation_id))
         return arguments
@@ -82,6 +101,8 @@ class MovieAssetGateway:
         ]
         if selection.directions is not None:
             arguments.extend(("--directions", selection.directions))
+        if selection.controls is not None:
+            arguments.extend(option_arguments(selection.controls.given()))
         if operation_id is not None:
             arguments.extend(("--operation-id", operation_id))
         return arguments

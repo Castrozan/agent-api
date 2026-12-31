@@ -110,12 +110,35 @@ def available(settings):
     return "command" not in settings or shutil.which(settings["command"]) is not None
 
 
+def limited_options(capability):
+    return {
+        option
+        for settings in job_settings(capability)["providers"].values()
+        for option in settings.get("options", ())
+    }
+
+
+def providers_taking(capability, option):
+    return [
+        name
+        for name, settings in job_settings(capability)["providers"].items()
+        if option in settings.get("options", ())
+    ]
+
+
+def refused_options(capability, provider, chosen):
+    accepted = provider_settings(capability, provider).get("options", ())
+    limited = limited_options(capability)
+    return [name for name in chosen if name in limited and name not in accepted]
+
+
 def default_provider(capability, chosen=()):
     job = job_settings(capability)
-    for name, settings in job["providers"].items():
-        if settings.get("selected_by") in chosen:
-            return name
-    default = job["default"]
+    default = [
+        name
+        for name in job["default"]
+        if not refused_options(capability, name, chosen)
+    ] or job["default"]
     return next(
         (name for name in default if available(job["providers"][name])), default[0]
     )
@@ -169,11 +192,25 @@ def required_inputs(capability, required):
     return required
 
 
+def option_note(capability, option):
+    takers = providers_taking(capability, option)
+    everyone = job_settings(capability)["providers"]
+    if not takers or len(takers) == len(everyone):
+        return ""
+    return f" Only {', '.join(takers)}."
+
+
 def capability_registry():
     entries = shipped("capabilities.json")
     for entry in entries:
         entry["price"] = price(entry["id"])
         inputs = entry["input_schema"].get("properties", {})
+        for name, specification in inputs.items():
+            note = option_note(entry["id"], name)
+            if note:
+                specification["description"] = (
+                    specification.get("description", "") + note
+                ).strip()
         if "provider" in inputs:
             inputs["provider"] = provider_input(entry["id"])
             entry["input_schema"]["required"] = required_inputs(

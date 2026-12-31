@@ -262,6 +262,107 @@
           "minLength": 1,
           "maxLength": 20,
           "description": "Spoken language code; found by itself when left out."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "hex: an identifier from hex model list. elevenlabs: scribe_v3, scribe_v2 or scribe_v2_medical."
+        },
+        "other_languages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "description": "More language codes heard in the recording, besides language."
+        },
+        "vocabulary": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "description": "Names and terms to spell right. elevenlabs charges 20% more for it."
+        },
+        "clean": {
+          "type": "boolean",
+          "description": "Leave out filler words and false starts. gemini also formats the text, without times or speakers."
+        },
+        "source_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000,
+          "description": "A text that the recording gives spoken instructions to change; the answer is the changed text."
+        },
+        "translate": {
+          "type": "boolean",
+          "description": "Write the transcript in English; needs a multilingual model_path that is not turbo."
+        },
+        "speakers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "The most people speaking."
+        },
+        "label_speakers": {
+          "enum": [
+            "numbers",
+            "names",
+            "roles"
+          ],
+          "description": "names finds them in what is said; roles marks agent and customer, for 10% more."
+        },
+        "audio_events": {
+          "type": "boolean",
+          "description": "Write sounds such as (laughter) in the text."
+        },
+        "numbers": {
+          "enum": [
+            "digits",
+            "words"
+          ],
+          "description": "How numbers are written."
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "A change to make to the finished text, returned as edited_transcript, for 30% more."
+        },
+        "entities": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "description": "Kinds to find, such as all, pii or an entity type; charged extra."
+        },
+        "redact": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "description": "Kinds to hide in the text; charged extra."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Repeats a transcript as closely as the service can."
         }
       },
       "required": [
@@ -308,7 +409,7 @@
   {
     "id": "image.generate",
     "provider": "media",
-    "description": "Generate one image as PNG: only prompt is needed. For another look name provider google, gemini or chatgpt: each returns the steps to make the image on its site in the user's signed-in browser.",
+    "description": "Generate one image as PNG, or edit pictures and keep a character with references: only prompt is needed. For another look name provider google, gemini or chatgpt: each returns the steps to make the image on its site in the user's signed-in browser.",
     "example": "agent-api run image.generate \"a red kite over a harbour\"",
     "input_schema": {
       "type": "object",
@@ -332,10 +433,15 @@
             "1:1",
             "2:3",
             "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
             "9:16",
-            "16:9"
+            "16:9",
+            "21:9"
           ],
-          "description": "Width to height; 1:1 when left out."
+          "description": "Width to height. Left out: the shape of the first reference, or 1:1 without one."
         },
         "quality": {
           "type": "string",
@@ -345,7 +451,34 @@
         "seed": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 2147483647
+          "maximum": 2147483647,
+          "description": "The same number and inputs draw the same picture again."
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "format": "path"
+          },
+          "description": "Pictures to edit, or to keep a person, object or style from. Repeat the option for each one; the prompt describes the whole new picture."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 2048,
+          "multipleOf": 16,
+          "description": "Exact pixels, in steps of 16, with height and without aspect_ratio; at most 1536x1536 in all."
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 2048,
+          "multipleOf": 16,
+          "description": "Exact pixels, with width."
         }
       },
       "required": [
@@ -460,27 +593,140 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4000,
+          "maxLength": 10000,
           "description": "What to say."
         },
         "voice": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Voice identifier; media-speech voices --provider elevenlabs lists them."
+          "description": "Voice identifier; media-speech voices --provider NAME lists them."
         },
         "language": {
-          "enum": [
-            "pt-br",
-            "en-us"
-          ],
-          "description": "Language of the text; en-us when left out."
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[a-z]{2})?$",
+          "description": "Language of the text; en-us when left out. Kokoro speaks en-us, en-gb, es, fr, hi, it and pt-br; elevenlabs over 70, such as ja or de."
         },
         "directions": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 1000,
-          "description": "How to say it; elevenlabs only."
+          "maxLength": 200,
+          "description": "How to say it, such as \"whispering\"; picks eleven_v4 when no model is named."
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2,
+          "description": "1 is normal. elevenlabs takes 0.7 to 1.2."
+        },
+        "stability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Low is more emotional, high is more even."
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How closely to follow the original voice."
+        },
+        "style": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Exaggerates the voice's style; eleven_multilingual_v2 only."
+        },
+        "speaker_boost": {
+          "type": "boolean",
+          "description": "Closer to the original speaker; eleven_multilingual_v2 only."
+        },
+        "clone_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much a professional voice clone keeps of its samples; eleven_v4 and eleven_v4_turbo only."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Repeats a reading as closely as the service can."
+        },
+        "previous_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What was said just before, so that this line continues it."
+        },
+        "next_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "What is said just after."
+        },
+        "text_normalization": {
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "description": "Whether numbers and dates are spelled out."
+        },
+        "pronunciation_dictionaries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": "Identifiers of the account's dictionaries, as ID or ID:VERSION."
+        },
+        "voice_filter": {
+          "enum": [
+            "old_radio",
+            "robot",
+            "cheap_microphone",
+            "phone",
+            "low_quality_phone",
+            "bright_phone"
+          ],
+          "description": "Makes the voice sound as through this."
+        },
+        "room": {
+          "enum": [
+            "small_room",
+            "big_room",
+            "hall",
+            "tunnel",
+            "street",
+            "valley",
+            "forest"
+          ],
+          "description": "Echo of this place."
+        },
+        "room_level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much echo, with room; 1 when left out."
+        },
+        "background_noise": {
+          "enum": [
+            "call_center",
+            "cafe",
+            "city",
+            "keyboard"
+          ],
+          "description": "Sound under the voice."
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How far the speaker is from the microphone."
         }
       },
       "required": [

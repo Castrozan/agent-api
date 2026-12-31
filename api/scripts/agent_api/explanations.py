@@ -54,7 +54,7 @@ EXPLANATIONS = {
     ),
     "deadline_exceeded": (
         "The job was stopped at its time limit.",
-        "Raise it, up to 600 seconds, or 86400 for agents: --timeout-seconds N",
+        "Raise it, up to 600 seconds, or 86400 for agents, images and movies: --timeout-seconds N",
     ),
     "directory_not_a_repository": (
         "Only a Git repository can be copied to another machine.",
@@ -98,7 +98,7 @@ EXPLANATIONS = {
     ),
     "input_changed": ("The input file changed while the job ran.", RETRY),
     "invalid_deadline": (
-        "The time limit must be a whole number from 1 to 600 seconds, or to 86400 for agents.",
+        "The time limit must be a whole number from 1 to 600 seconds, or to 86400 for agents, images and movies.",
         "The job's own limit in compute.submit is --runtime-seconds, up to 86400.",
     ),
     "invalid_host_response": (
@@ -145,10 +145,6 @@ EXPLANATIONS = {
     "missing_credentials": (
         "This service has no key on this machine.",
         "Leave out --provider to use the owner's choice, or ask the owner for a key.",
-    ),
-    "model_path_requires_whisper_cpp": (
-        "Only whisper-cpp takes --model-path.",
-        "Use --provider whisper-cpp or leave out --model-path.",
     ),
     "model_sheet_unavailable": ("The model-sheet program is not installed.", REPORT),
     "network_failed": (
@@ -227,9 +223,17 @@ EXPLANATIONS = {
         "No compute machine has this name.",
         "agent-api run compute.hosts",
     ),
+    "unsupported_option": (
+        "This provider does not take that option.",
+        "agent-api run CAPABILITY --help says which provider takes each option.",
+    ),
     "unsupported_target": (
         "This directive cannot point there.",
         "agent-api directives",
+    ),
+    "translation_model_required": (
+        "The packaged speech model cannot translate.",
+        "Add --model-path with a multilingual whisper.cpp model that is not turbo.",
     ),
     "unsupported_guide": ("No guide has this name.", "agent-api guide"),
     "unsupported_workspace": (

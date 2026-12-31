@@ -1,10 +1,15 @@
+import array
 import base64
 import http.client
+import io
 import json
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from media_speech.delivery import speech_model_capabilities
+import wave
+from media_speech.controls import SpeechControls
+from media_speech.delivery import require_supported_request
 
 from media_speech.elevenlabs_alignment import normalize_trailing_separators
 
@@ -78,6 +83,74 @@ def build_voice_page(response):
     )
 
 
+def dictionary_locator(identifier):
+    name, _, version = identifier.partition(":")
+    locator = {"pronunciation_dictionary_id": name}
+    return {**locator, "version_id": version} if version else locator
+
+
+def control_fields(controls):
+    given = controls.given()
+    fields = {
+        name: given[name] for name in ("seed", "previous_text", "next_text") if name in given
+    }
+    settings = {
+        field: given[name]
+        for name, field in (
+            ("stability", "stability"),
+            ("similarity", "similarity_boost"),
+            ("style", "style"),
+            ("speaker_boost", "use_speaker_boost"),
+            ("speed", "speed"),
+            ("clone_strength", "clone_strength"),
+        )
+        if name in given
+    }
+    effects = {
+        field: given[name]
+        for name, field in (
+            ("voice_filter", "filter_preset_id"),
+            ("room", "environment_id"),
+            ("room_level", "send_level"),
+            ("background_noise", "background_noise_id"),
+            ("distance", "distance"),
+        )
+        if name in given
+    }
+    if settings:
+        fields["voice_settings"] = settings
+    if effects:
+        fields["audio_effects"] = effects
+    if "text_normalization" in given:
+        fields["apply_text_normalization"] = given["text_normalization"]
+    if "pronunciation_dictionaries" in given:
+        fields["pronunciation_dictionary_locators"] = [
+            dictionary_locator(identifier)
+            for identifier in given["pronunciation_dictionaries"]
+        ]
+    return fields
+
+
+def mono_from_wave(wave_bytes):
+    with wave.open(io.BytesIO(wave_bytes)) as audio:
+        if audio.getsampwidth() != 2 or audio.getframerate() != 24000:
+            raise ValueError
+        channels = audio.getnchannels()
+        samples = array.array("h", audio.readframes(audio.getnframes()))
+    if sys.byteorder == "big":
+        samples.byteswap()
+    mono = array.array(
+        "h",
+        (
+            sum(samples[start : start + channels]) // channels
+            for start in range(0, len(samples), channels)
+        ),
+    )
+    if sys.byteorder == "big":
+        mono.byteswap()
+    return mono.tobytes()
+
+
 class ElevenLabsSpeechProvider:
     name = "elevenlabs"
     model = "eleven_multilingual_v2"
@@ -94,6 +167,7 @@ class ElevenLabsSpeechProvider:
             "character",
             False,
             "account",
+            ("over 70; see the provider's list for each model",),
         )
 
     def __init__(self, api_key: str | None, model=None):
@@ -101,10 +175,7 @@ class ElevenLabsSpeechProvider:
         self.model = model or type(self).model
 
     def preflight(self, request: SpeechRequest):
-        if self.model not in {
-            capability["model"] for capability in speech_model_capabilities(self.name)
-        }:
-            raise SpeechError("unsupported_model")
+        require_supported_request(self.name, self.model, request)
         if not self.api_key:
             raise SpeechError("missing_credentials")
 
@@ -144,6 +215,8 @@ class ElevenLabsSpeechProvider:
             raise SpeechError("invalid_provider_response") from None
 
     def synthesize(self, request: SpeechRequest):
+        controls = request.controls or SpeechControls()
+        in_room = controls.room is not None
         try:
             response = request_provider(
                 self.api_key,
@@ -152,11 +225,12 @@ class ElevenLabsSpeechProvider:
                 + urllib.parse.quote(request.voice, safe="")
                 + "/with-timestamps",
                 120,
-                query={"output_format": "pcm_24000"},
+                query={"output_format": "wav_24000" if in_room else "pcm_24000"},
                 body={
                     "text": request.text,
                     "model_id": self.model,
                     "language_code": request.language.split("-")[0],
+                    **control_fields(controls),
                 },
             )
         except ProviderHttpError as error:
@@ -173,6 +247,8 @@ class ElevenLabsSpeechProvider:
         try:
             data = json.load(response)
             pcm_audio = base64.b64decode(data["audio_base64"], validate=True)
+            if in_room:
+                pcm_audio = mono_from_wave(pcm_audio)
             alignment = None
             if data.get("alignment") is not None:
                 alignment = CharacterAlignment(
@@ -200,7 +276,14 @@ class ElevenLabsSpeechProvider:
                 billed_characters,
                 adjustments,
             )
-        except (ValueError, AttributeError, TypeError, KeyError):
+        except (
+            ValueError,
+            AttributeError,
+            TypeError,
+            KeyError,
+            EOFError,
+            wave.Error,
+        ):
             raise SpeechError("invalid_provider_response") from None
         finally:
             response.close()
