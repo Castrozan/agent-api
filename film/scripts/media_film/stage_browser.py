@@ -179,7 +179,7 @@ def only_render_on_this_machine():
 def play(session):
     with only_render_on_this_machine():
         session.last_activity = time.monotonic()
-        play_in_browser(session)
+        return play_in_browser(session)
 
 
 def play_in_browser(session):
