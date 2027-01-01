@@ -127,15 +127,21 @@ class AgentProvider:
 
     def models(self, inputs):
         words = inputs.get("search", "").lower().split()
-        found = {
-            name: {
+        found = {}
+        unavailable = {}
+        for name in chosen_harnesses(None):
+            try:
+                offered = harness_models(name)
+            except CapabilityError as error:
+                unavailable[name] = error.message
+                continue
+            found[name] = {
                 model: ", ".join(efforts)
-                for model, efforts in harness_models(name).items()
+                for model, efforts in offered.items()
                 if all(word in model.lower() for word in words)
             }
-            for name in chosen_harnesses(None)
-        }
-        return {name: models for name, models in found.items() if models}
+        listed = {name: models for name, models in found.items() if models}
+        return listed | ({"unavailable": unavailable} if unavailable else {})
 
     def swarm(self, inputs, choice, directory):
         stopped = threading.Event()
