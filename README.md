@@ -48,6 +48,13 @@ ID` shows the counts, the answers so far and how long each running agent has bee
 `cost_usd` appears only where the harness reports one: Claude Code's is the list price, not a bill, and on a
 subscription nothing is charged. `caller_marks` in `harnesses.json` names the variables that mark the caller's own
 session, which launched agents do not inherit.
+A swarm runs on the host the `compute.placement` directive names, as a detached job there, so a lost connection does not
+stop it; the caller checks on it every ten seconds and its transcripts stay on that host. Its agents start in an empty
+directory. `--directory` keeps the agents on this machine, and a task that names a file here is refused without it.
+`agent.run` stays here unless `--host` names a machine. Every swarm takes its agents' places from one set of locks per
+machine, sized by `swarm_agents_at_once` in `harnesses.json`, so the limit holds across all sessions; the kernel frees a
+place when its swarm dies. Agents launched by agents have places of their own, so they cannot wait on their parents.
+
 Adding a harness takes an entry there and a reader of its output in
 `agent_events.py`.
 
@@ -195,7 +202,7 @@ submission.
 A directive is a standing order with a fixed target set, chosen by the user. When a capability's entry names a directive
 and the request leaves the governed input out, the service fills that input with the directive's current target before
 the operation is claimed. An explicit input value always wins. The first directive, `compute.placement`, governs the
-`host` input of `compute.submit`; its targets are the inventory hosts and its default is `local`.
+`host` input of `compute.submit` and, without `--directory`, `agent.swarm`; its targets are the inventory hosts and its default is `local`.
 
 ```sh
 agent-api directives

@@ -113,6 +113,9 @@ def add_discovery(commands):
         "operation", help="Show one past job, or list the latest ten."
     )
     operation.add_argument("operation_id", nargs="?", help="The job's operation_id.")
+    operation.add_argument(
+        "--whole", action="store_true", help="Print long answers in full."
+    )
     guide = commands.add_parser(
         "guide", help="Read how to get a better result, such as a natural picture."
     )
@@ -276,7 +279,9 @@ def execute_operation(args):
     if args.operation_id is None:
         return {"operations": store.latest()}
     return inspected(
-        store.inspect(args.operation_id), store.directory(args.operation_id)
+        store.inspect(args.operation_id),
+        store.directory(args.operation_id),
+        args.whole,
     )
 
 

@@ -96,6 +96,18 @@ EXPLANATIONS = {
         "ssh could not start.",
         "Run it on this machine: --host local",
     ),
+    "host_unreachable": (
+        "ssh could not reach the other machine, or lost it.",
+        "Try again, or run it on this machine: --host local",
+    ),
+    "task_names_local_file": (
+        "A task names a file on this machine, and the agents would run on another.",
+        "Add --directory DIRECTORY to run the agents here, or put the text in the task.",
+    ),
+    "directory_is_local": (
+        "A directory is on this machine, so its agents run here.",
+        "Leave out --host, or leave out --directory.",
+    ),
     "host_unresponsive": (
         "The other machine did not answer in time.",
         "Try again, or run it on this machine: --host local",

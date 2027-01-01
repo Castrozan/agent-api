@@ -1,10 +1,12 @@
 import os
 import subprocess
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from agent_api.agent_events import outcome, total_usage
 from agent_api.agent_progress import record_landed, transcript_path
+from agent_api.agent_slots import agent_slot
 from agent_api.contract import CapabilityError
 from agent_api.harnesses import (
     checked_effort,
@@ -16,6 +18,8 @@ from agent_api.harnesses import (
     reason_needed,
     resolve,
 )
+from agent_api.inventory import LOCAL_HOST, host
+from agent_api.providers.remote_agents import RemoteAgents, refuse_local_files
 
 DEPTH_VARIABLE = "AGENT_API_AGENT_DEPTH"
 
@@ -28,6 +32,11 @@ def agent_environment():
     marks = harness_settings()["caller_marks"]
     kept = {name: value for name, value in os.environ.items() if name not in marks}
     return kept | {DEPTH_VARIABLE: str(depth() + 1)}
+
+
+def remote_host(inputs):
+    entry = host(inputs.get("host", LOCAL_HOST))
+    return None if entry["transport"] == "local" else entry
 
 
 def failure_text(process, log):
@@ -91,6 +100,11 @@ class AgentProvider:
         directory = inputs.get("directory")
         if directory and not Path(directory).is_dir():
             raise CapabilityError("directory_unavailable")
+        if remote_host(inputs):
+            if directory:
+                raise CapabilityError("directory_is_local")
+            refuse_local_files(inputs.get("tasks") or [inputs["task"]])
+            return
         harness, model = resolve(inputs["model"], inputs.get("harness"))
         checked_effort(harness, model, inputs["effort"])
         if reason_needed(harness, model, inputs["effort"]) and not inputs.get("reason"):
@@ -99,6 +113,9 @@ class AgentProvider:
     def execute(self, request, directory, operation_id):
         if request.capability == "agent.models":
             return self.models(request.input)
+        entry = remote_host(request.input)
+        if entry:
+            return RemoteAgents(entry, request, directory, operation_id).run()
         choice = resolve(request.input["model"], request.input.get("harness"))
         chosen = {"harness": choice[0], "model": choice[1]}
         if request.capability == "agent.run":
@@ -121,14 +138,19 @@ class AgentProvider:
         return {name: models for name, models in found.items() if models}
 
     def swarm(self, inputs, choice, directory):
+        stopped = threading.Event()
+
         def work(numbered):
             number, task = numbered
-            return {"task": task} | launch(task, choice, inputs, directory, number)
+            with agent_slot(depth(), stopped):
+                answer = launch(task, choice, inputs, directory, number)
+            return {"task": task} | answer
 
         pool = ThreadPoolExecutor(inputs.get("parallel", 8))
         try:
             agents = list(pool.map(work, enumerate(inputs["tasks"], 1)))
         finally:
+            stopped.set()
             pool.shutdown(cancel_futures=True)
         failed = sum("error" in agent for agent in agents)
         if failed == len(agents):

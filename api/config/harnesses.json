@@ -1,5 +1,10 @@
 {
   "deepest": 3,
+  "swarm_agents_at_once": {
+    "linux": 8,
+    "darwin": 4,
+    "launched_by_agents": 2
+  },
   "reason_needed": { "models": ["*opus*", "*fable*"], "efforts": ["xhigh", "max"] },
   "caller_marks": ["AGENT_INTERACTIVE_PREFERENCES_PATH", "REX_BLOCK", "HERDR_PANE_ID", "OSC7577_TOKEN", "CODEX_THREAD_ID"],
   "harnesses": {

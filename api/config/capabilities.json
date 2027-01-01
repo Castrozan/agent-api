@@ -912,6 +912,12 @@
           "minLength": 1,
           "maxLength": 200,
           "description": "Session value of an earlier answer, to send that agent a follow-up."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "description": "Machine from compute.hosts that runs the agent, in an empty directory there. Left out, this one. A follow-up names the host of the earlier answer."
         }
       },
       "required": [
@@ -926,8 +932,8 @@
     "id": "agent.swarm",
     "provider": "harnesses",
     "quick": true,
-    "description": "Launch many agents at once, one per task, and return every answer. Standard error names each answer's file as it lands, and agent-api operation ID shows who is done, failed or running. Give tasks that edit files separate files.",
-    "example": "agent-api run agent.swarm --model deepseek-v4.1-flash --effort low -- \"Review a.py\" \"Review b.py\"",
+    "description": "Launch many agents at once, one per task, and return every answer. They run on the owner's compute host, in an empty directory without your files; agents that read or edit files here need --directory, and separate files each. All swarms on a machine share one limit, so agents may wait. Standard error names each answer's file as it lands, and agent-api operation ID shows who is done, failed or running.",
+    "example": "agent-api run agent.swarm --model deepseek-v4.1-flash --effort low -- \"Find papers on X\" \"Find posts on X\"",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -965,7 +971,7 @@
           "minLength": 1,
           "maxLength": 4096,
           "format": "path",
-          "description": "Where the agent works. Left out, the current directory."
+          "description": "Directory on this machine where the agents work; naming one runs them here. Left out, they run on the host."
         },
         "reason": {
           "type": "string",
@@ -978,7 +984,13 @@
           "minimum": 1,
           "maximum": 64,
           "default": 8,
-          "description": "Agents working at the same time."
+          "description": "Most agents of this swarm working at the same time; the machine's shared limit can hold it lower."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "description": "Machine from compute.hosts that runs the agents. Left out, the compute.placement directive decides."
         }
       },
       "required": [
@@ -987,6 +999,13 @@
         "effort"
       ],
       "additionalProperties": false
+    },
+    "directive": {
+      "id": "compute.placement",
+      "input": "host",
+      "unless": [
+        "directory"
+      ]
     }
   },
   {

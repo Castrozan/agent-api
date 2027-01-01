@@ -60,10 +60,12 @@ def finished(receipt, directory):
     }
 
 
-def inspected(receipt, directory):
+def inspected(receipt, directory, whole=False):
     shown = {"status": receipt["status"]}
     if receipt["status"] == "succeeded":
         shown.update(finished(receipt, directory))
+        if whole:
+            shown["output"] = receipt["result"]["output"]
     else:
         shown.update(receipt.get("result") or {})
         shown["operation_id"] = receipt["operation_id"]
@@ -76,7 +78,9 @@ def inspected(receipt, directory):
         agents = progress(
             directory, receipt["request"]["input"], receipt["status"] == "running"
         )
-        shown["progress"] = shortened(agents, directory, "progress")
+        shown["progress"] = (
+            agents if whole else shortened(agents, directory, "progress")
+        )
     if "provider_submission" in receipt:
         shown["provider_submission"] = receipt["provider_submission"]
     return shown

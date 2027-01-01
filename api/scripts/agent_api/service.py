@@ -67,7 +67,12 @@ class CapabilityService:
 
     def directed(self, request):
         directive = describe(request.capability).get("directive")
-        if directive is None or directive["input"] in request.input:
+        if directive is None:
+            return request
+        if any(
+            name in request.input
+            for name in (directive["input"], *directive.get("unless", []))
+        ):
             return request
         target = DirectiveStore(self.store.state_directory).target(directive["id"])
         return replace(request, input={**request.input, directive["input"]: target})

@@ -8,6 +8,7 @@ from agent_api.contract import CapabilityError
 
 HOST_TIMEOUT_SECONDS = 120
 TRANSFER_TIMEOUT_SECONDS = 600
+SSH_FAILED = 255
 JOB_PROGRAM = "agent-api-job"
 FAILURE_CODE = re.compile(r"^[a-z_]{1,64}$")
 
@@ -20,7 +21,9 @@ def host_command(entry, arguments):
         "-o",
         "BatchMode=yes",
         "-o",
-        "ConnectTimeout=10",
+        "ConnectTimeout=30",
+        "-o",
+        "ServerAliveInterval=15",
         entry["ssh_alias"],
         "--",
         shlex.join(arguments),
@@ -32,10 +35,10 @@ def job_command(entry, arguments):
 
 
 def failure_code(stderr):
-    lines = stderr.strip().splitlines()
+    start = ("\n" + stderr).rfind("\n{")
     try:
-        code = json.loads(lines[-1])["error"]
-    except (IndexError, ValueError, KeyError, TypeError):
+        code = json.loads(stderr[max(start, 0) :])["error"]
+    except (ValueError, KeyError, TypeError):
         return "host_command_failed"
     if isinstance(code, str) and FAILURE_CODE.match(code):
         return code
@@ -65,6 +68,8 @@ def run_on_host(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE):
     except subprocess.TimeoutExpired:
         raise CapabilityError("host_unresponsive") from None
     sys.stderr.write(completed.stderr)
+    if completed.returncode == SSH_FAILED and command[0] == "ssh":
+        raise CapabilityError("host_unreachable")
     if completed.returncode != 0:
         raise CapabilityError(failure_code(completed.stderr))
     return completed.stdout
