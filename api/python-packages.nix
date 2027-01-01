@@ -1,5 +1,7 @@
 pythonPackages: with pythonPackages; [
   fastapi
+  feedparser
+  html2text
   httpx
   jsonschema
   (scrapy.overridePythonAttrs {

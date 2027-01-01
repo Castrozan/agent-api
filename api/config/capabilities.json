@@ -68,7 +68,7 @@
     "id": "web.extract",
     "quick": true,
     "provider": "trafilatura",
-    "description": "Fetch a page and extract its main text and links without a browser.",
+    "description": "Read a page, or a feed such as GitHub's releases.atom, as Markdown with its links, without a browser; a site's own Markdown is used when it offers one.",
     "example": "agent-api run web.extract https://docs.python.org/3/tutorial/",
     "input_schema": {
       "type": "object",

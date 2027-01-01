@@ -10,13 +10,30 @@ from agent_api.contract import (
     validate_url,
 )
 from agent_api.providers.network import NetworkClient
+from agent_api.providers.page_markdown import feed_to_markdown, html_to_markdown
+
+READABLE_PAGE_HEADERS = {
+    "Accept": "text/markdown, text/html;q=0.9, application/xhtml+xml;q=0.9, "
+    "text/plain;q=0.8, */*;q=0.5",
+    "User-Agent": "Mozilla/5.0 (compatible; agent-api/1.0)",
+}
+PLAIN_CONTENT_TYPES = ("text/markdown", "text/x-markdown", "text/plain")
+HTML_CONTENT_TYPES = ("text/html", "application/xhtml+xml")
+FEED_CONTENT_TYPES = (
+    "application/atom+xml",
+    "application/rss+xml",
+    "application/xml",
+    "text/xml",
+)
 
 
 @contextmanager
-def resource_response(client, url):
+def resource_response(client, url, headers=None):
     for _ in range(6):
         validate_url(url)
-        with client.client.stream("GET", url, timeout=client.remaining()) as response:
+        with client.client.stream(
+            "GET", url, headers=headers, timeout=client.remaining()
+        ) as response:
             if response.is_redirect:
                 location = response.headers.get("location")
                 if not location:
@@ -62,7 +79,10 @@ class WebProvider:
             client.close()
 
     def fetch(self, request, directory, client, maximum):
-        with resource_response(client, request.input["url"]) as response:
+        headers = (
+            None if request.capability == "web.download" else READABLE_PAGE_HEADERS
+        )
+        with resource_response(client, request.input["url"], headers) as response:
             path = directory / "download.bin"
             size = retain_response(response, path, client, maximum)
             url = str(response.url)
@@ -73,25 +93,24 @@ class WebProvider:
                     "content_type": response.headers.get("content-type"),
                     "size_bytes": size,
                 }
-            content_type = response.headers.get("content-type", "").split(";")[0]
-            if content_type not in ("text/html", "application/xhtml+xml", "text/plain"):
+            content_type = (
+                response.headers.get("content-type", "").split(";")[0].strip().lower()
+            )
+            if content_type not in (
+                *PLAIN_CONTENT_TYPES,
+                *HTML_CONTENT_TYPES,
+                *FEED_CONTENT_TYPES,
+            ):
                 raise CapabilityError("unsupported_content_type")
             return self.extract(path, url, content_type)
 
     def extract(self, path, url, content_type):
-        if content_type == "text/plain":
+        if content_type in PLAIN_CONTENT_TYPES:
             markdown = path.read_text(encoding="utf-8", errors="replace")
+        elif content_type in FEED_CONTENT_TYPES:
+            markdown = feed_to_markdown(path.read_bytes())
         else:
-            from trafilatura import extract
-
-            markdown = extract(
-                path.read_bytes(),
-                url=url,
-                output_format="markdown",
-                include_links=True,
-                include_tables=True,
-                include_comments=False,
-            )
+            markdown = html_to_markdown(path.read_bytes(), url)
         if not markdown:
             raise CapabilityError("no_content")
         return {"url": url, "markdown": markdown, "javascript_rendered": False}
