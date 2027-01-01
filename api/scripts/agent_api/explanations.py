@@ -24,6 +24,10 @@ EXPLANATIONS = {
         "This model does not take that effort.",
         "agent-api run agent.models lists what each model takes.",
     ),
+    "models_unavailable": (
+        "A harness on this machine did not list its models.",
+        "Run it again; name another program with --harness claude or --harness codex.",
+    ),
     "unknown_model": (
         "No harness on this machine has that model.",
         "agent-api run agent.models lists them all.",

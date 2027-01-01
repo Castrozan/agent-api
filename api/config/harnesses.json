@@ -18,7 +18,7 @@
       "last": ["-"]
     },
     "opencode": {
-      "models": { "command": ["opencode", "api", "model.list"] },
+      "models": { "serve": ["opencode", "serve", "--port", "0"], "list": ["opencode", "api", "get", "/api/model", "--server", "{address}"] },
       "start": ["opencode", "run", "--auto", "--archived", "--format", "json", "--model", "{model}#{effort}"],
       "start_without_effort": ["opencode", "run", "--auto", "--archived", "--format", "json", "--model", "{model}"],
       "continue": ["--session", "{session}"],

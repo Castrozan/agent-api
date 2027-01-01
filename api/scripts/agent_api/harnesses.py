@@ -1,6 +1,11 @@
 import json
+import os
+import secrets
 import shutil
 import subprocess
+import threading
+import time
+from contextlib import contextmanager
 from fnmatch import fnmatch
 from functools import cache
 from pathlib import Path
@@ -10,7 +15,6 @@ from agent_api.contract import CapabilityError
 from agent_api.suggestions import closest
 
 LISTING_SECONDS = 60
-LISTING_ATTEMPTS = 5
 NO_EFFORT = "none"
 
 
@@ -40,32 +44,60 @@ def file_models(path):
         return {}
 
 
-def listed_models(command):
+def parsed_models(text):
     try:
-        listing = subprocess.run(
-            command,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=LISTING_SECONDS,
-            check=False,
-        )
         return {
             f"{entry['providerID']}/{entry['id']}": [
                 variant["id"] for variant in entry.get("variants") or []
             ]
             or [NO_EFFORT]
-            for entry in json.loads(listing.stdout)["data"]
+            for entry in json.loads(text)["data"]
         }
-    except (subprocess.TimeoutExpired, ValueError, KeyError):
+    except (ValueError, KeyError):
         return {}
 
 
-def command_models(command):
-    for _ in range(LISTING_ATTEMPTS):
-        if models := listed_models(command):
-            return models
-    return {}
+@contextmanager
+def private_server(command):
+    environment = {**os.environ, "OPENCODE_SERVER_PASSWORD": secrets.token_hex(32)}
+    with subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        env=environment,
+    ) as server:
+        overdue = threading.Timer(LISTING_SECONDS, server.terminate)
+        overdue.start()
+        try:
+            addresses = (
+                line.partition("listening on ")[2].strip() for line in server.stdout
+            )
+            yield next(filter(None, addresses), None), environment
+        finally:
+            overdue.cancel()
+            server.terminate()
+
+
+def served_models(source):
+    deadline = time.monotonic() + LISTING_SECONDS
+    with private_server(source["serve"]) as (address, environment):
+        while address and time.monotonic() < deadline:
+            listing = subprocess.run(
+                [part.format(address=address) for part in source["list"]],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                env=environment,
+                check=False,
+            )
+            if models := parsed_models(listing.stdout):
+                return models
+    raise CapabilityError(
+        "models_unavailable",
+        f"{source['serve'][0]} did not list its models within {LISTING_SECONDS} seconds.",
+    )
 
 
 @cache
@@ -75,7 +107,7 @@ def harness_models(name):
         return dict.fromkeys(source["names"], source["efforts"])
     if "file" in source:
         return file_models(source["file"])
-    return command_models(source["command"])
+    return served_models(source)
 
 
 def model_efforts(name, model):
