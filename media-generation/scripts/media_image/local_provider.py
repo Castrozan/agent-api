@@ -17,6 +17,13 @@ from media_image.image_decoder import decode_generated_image
 from media_image.references import size_like, write_references
 
 GENERATION_SECONDS = 1700
+CARD_LOCK_OF_THE_VIDEO_KIT = Path.home() / ".cache/anime-kit/card.lock"
+
+
+def lock_for_drawing():
+    if CARD_LOCK_OF_THE_VIDEO_KIT.is_file():
+        return CARD_LOCK_OF_THE_VIDEO_KIT
+    return Path(gettempdir()) / f"media-image-{os.getuid()}.lock"
 
 
 class LocalImageProvider:
@@ -33,9 +40,10 @@ class LocalImageProvider:
 
     def generate(self, request, record_submission):
         turn = Path(gettempdir()) / f"media-image-{os.getuid()}.lock"
-        with turn.open("w") as queue, TemporaryDirectory(
-            prefix="media-image-"
-        ) as temporary:
+        with (
+            turn.open("w") as queue,
+            TemporaryDirectory(prefix="media-image-") as temporary,
+        ):
             fcntl.flock(queue, fcntl.LOCK_EX)
             directory = Path(temporary).resolve()
             target = directory / "image.png"
