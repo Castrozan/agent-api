@@ -39,9 +39,8 @@ class LocalImageProvider:
             raise ImageError("local_runtime_unavailable")
 
     def generate(self, request, record_submission):
-        turn = Path(gettempdir()) / f"media-image-{os.getuid()}.lock"
         with (
-            turn.open("w") as queue,
+            lock_for_drawing().open("w") as queue,
             TemporaryDirectory(prefix="media-image-") as temporary,
         ):
             fcntl.flock(queue, fcntl.LOCK_EX)
