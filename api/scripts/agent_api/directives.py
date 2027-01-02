@@ -11,7 +11,7 @@ def directive_catalog():
     return [
         {
             "id": "compute.placement",
-            "description": "Host that runs compute.submit jobs and swarms when the request names none.",
+            "description": "Host that runs compute.submit jobs, swarms and local pictures when the request names none.",
             "targets": [entry["name"] for entry in hosts()],
             "default": LOCAL_HOST,
             "guidance": "Compute placement is {target}: submit long or heavy commands as agent-api compute jobs "

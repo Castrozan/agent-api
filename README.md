@@ -118,6 +118,11 @@ character, object or style from; every provider takes them. `width` and `height`
 steps for the calling agent to make the image on that site, in the user's own signed-in browser. Without a named
 provider the default order is tried, and a site in it returns the browser steps. Every result names its provider.
 
+The local model draws on the host the `compute.placement` directive names, as a detached job there like a swarm, unless
+`--host` names another machine. References travel along and the picture comes back. A machine draws one picture at a
+time and waits until its NVIDIA card has room. When the host cannot be reached or has not drawn it within 15 minutes, the
+next default provider takes over.
+
 `image.handwrite` writes words on a blank surface in a picture, such as a chalkboard or a sign, in one of 1,192
 real people's handwriting, because image models draw lettering that looks like a font. It takes the picture, the
 lines and the surface's four corners in pixels, runs on the machine with
@@ -202,7 +207,7 @@ submission.
 A directive is a standing order with a fixed target set, chosen by the user. When a capability's entry names a directive
 and the request leaves the governed input out, the service fills that input with the directive's current target before
 the operation is claimed. An explicit input value always wins. The first directive, `compute.placement`, governs the
-`host` input of `compute.submit` and, without `--directory`, `agent.swarm`; its targets are the inventory hosts and its default is `local`.
+`host` input of `compute.submit`, `image.generate` and, without `--directory`, `agent.swarm`; its targets are the inventory hosts and its default is `local`.
 
 ```sh
 agent-api directives

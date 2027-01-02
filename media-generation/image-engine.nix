@@ -43,8 +43,12 @@ let
   mflux = import ./mflux-package.nix { inherit pkgs; };
   linuxEngine = pkgs.writeShellScript "draw-image" ''
     ${arguments}
-    references=() card_gigabytes=1.6
-    for picture; do references+=(--ref-image "$picture") card_gigabytes=2.8; done
+    references=() card_gigabytes=1.6 megabytes_needed=1900
+    for picture; do references+=(--ref-image "$picture") card_gigabytes=2.8 megabytes_needed=3100; done
+    while megabytes_free=$(nvidia-smi --id=0 --query-gpu=memory.free --format=csv,noheader,nounits) \
+      && [ "$megabytes_free" -lt "$megabytes_needed" ]; do
+      sleep 5
+    done
     exec ${pkgs.stable-diffusion-cpp-vulkan}/bin/sd-cli \
       --diffusion-model ${linuxWeights} --llm ${linuxTextReader} --vae ${linuxDecoder} \
       --prompt-file "$prompt_file" --output "$output" --seed "$seed" --width "$width" --height "$height" \

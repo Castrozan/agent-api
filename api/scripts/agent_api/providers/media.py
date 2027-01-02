@@ -7,7 +7,11 @@ from agent_api.browser_images import browser_image, browser_providers
 from agent_api.configuration import job_settings, provider_settings
 from agent_api.contract import MAXIMUM_ARTIFACT_BYTES, CapabilityError
 from agent_api.files import file_digest, input_file, write_json
+from agent_api.inventory import LOCAL_HOST, host
 from agent_api.providers.processing import run_tool, tool
+from agent_api.providers.remote_pictures import RemotePicture
+
+SECONDS_BEFORE_THE_NEXT_PROVIDER = 900
 
 
 def media_command(request, directory, operation_id):
@@ -54,7 +58,7 @@ def retain_media_artifact(source, target, artifact):
 
 class MediaProvider:
     def preflight(self, request):
-        pass
+        host(request.input.get("host", LOCAL_HOST))
 
     def execute(self, request, directory, operation_id):
         if request.capability != "image.generate":
@@ -62,22 +66,37 @@ class MediaProvider:
         return self.draw_image(request, directory, operation_id)
 
     def draw_image(self, request, directory, operation_id):
-        chosen = request.input
+        entry = host(request.input.get("host", LOCAL_HOST))
+        chosen = {
+            name: value for name, value in request.input.items() if name != "host"
+        }
         names = (
             [chosen["provider"]]
             if "provider" in chosen
             else job_settings("image.generate")["default"]
         )
+        seconds = request.timeout_seconds
+        if entry["transport"] != "local" and len(names) > 1:
+            seconds = min(seconds, SECONDS_BEFORE_THE_NEXT_PROVIDER)
         failure = None
         for name in names:
             if "site" in provider_settings("image.generate", name):
                 return browser_image(name, chosen, failure and str(failure))
             try:
-                named = replace(request, input={**chosen, "provider": name})
-                return self.run_media(named, directory, operation_id)
+                named = replace(
+                    request,
+                    input={**chosen, "provider": name},
+                    timeout_seconds=seconds,
+                )
+                return self.draw_on(entry, named, directory, operation_id)
             except CapabilityError as error:
                 failure = error
         raise failure
+
+    def draw_on(self, entry, request, directory, operation_id):
+        if entry["transport"] == "local":
+            return self.run_media(request, directory, operation_id)
+        return RemotePicture(entry, request, directory, operation_id).run()
 
     def run_media(self, request, directory, operation_id):
         command = media_command(request, directory, operation_id)

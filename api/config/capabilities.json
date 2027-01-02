@@ -479,12 +479,22 @@
           "maximum": 2048,
           "multipleOf": 16,
           "description": "Exact pixels, with width."
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "description": "Machine from compute.hosts that draws a local picture. Left out, the compute.placement directive decides."
         }
       },
       "required": [
         "prompt"
       ],
       "additionalProperties": false
+    },
+    "directive": {
+      "id": "compute.placement",
+      "input": "host"
     }
   },
   {
