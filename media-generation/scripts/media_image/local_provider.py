@@ -3,6 +3,7 @@ import os
 import secrets
 import subprocess
 import sys
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 
@@ -17,6 +18,7 @@ from media_image.image_decoder import decode_generated_image
 from media_image.references import size_like, write_references
 
 GENERATION_SECONDS = 1700
+DRAWING_ATTEMPTS = 2
 CARD_LOCK_OF_THE_VIDEO_KIT = Path.home() / ".cache/anime-kit/card.lock"
 
 
@@ -49,25 +51,27 @@ class LocalImageProvider:
             description = directory / "prompt.txt"
             description.write_text(request.prompt, encoding="utf-8")
             references = write_references(request.references, directory)
-            try:
-                drawing = subprocess.run(
-                    [
-                        str(argument)
-                        for argument in self.arguments(
-                            request, description, target, references
-                        )
-                    ],
-                    cwd=directory,
-                    stdin=subprocess.DEVNULL,
-                    stdout=sys.stderr,
-                    timeout=GENERATION_SECONDS,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired:
-                raise ImageError("provider_timeout") from None
-            if drawing.returncode or not target.is_file():
-                raise ImageError("local_generation_failed")
-            return decode_generated_image(target.read_bytes())
+            deadline = time.monotonic() + GENERATION_SECONDS
+            for _ in range(DRAWING_ATTEMPTS):
+                try:
+                    drawing = subprocess.run(
+                        [
+                            str(argument)
+                            for argument in self.arguments(
+                                request, description, target, references
+                            )
+                        ],
+                        cwd=directory,
+                        stdin=subprocess.DEVNULL,
+                        stdout=sys.stderr,
+                        timeout=deadline - time.monotonic(),
+                        check=False,
+                    )
+                except subprocess.TimeoutExpired:
+                    raise ImageError("provider_timeout") from None
+                if drawing.returncode == 0 and target.is_file():
+                    return decode_generated_image(target.read_bytes())
+            raise ImageError("local_generation_failed")
 
     def size(self, request):
         if request.width is not None:
