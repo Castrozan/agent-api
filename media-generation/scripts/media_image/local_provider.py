@@ -4,6 +4,7 @@ import secrets
 import subprocess
 import sys
 import time
+from glob import glob
 from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 
@@ -23,9 +24,29 @@ CARD_LOCK_OF_THE_VIDEO_KIT = Path.home() / ".cache/anime-kit/card.lock"
 
 
 def lock_for_drawing():
-    if CARD_LOCK_OF_THE_VIDEO_KIT.is_file():
+    if CARD_LOCK_OF_THE_VIDEO_KIT.is_file() and not a_caller_has_open(
+        CARD_LOCK_OF_THE_VIDEO_KIT
+    ):
         return CARD_LOCK_OF_THE_VIDEO_KIT
     return Path(gettempdir()) / f"media-image-{os.getuid()}.lock"
+
+
+def a_caller_has_open(file):
+    process = os.getppid()
+    while process:
+        descriptors = glob(f"/proc/{process}/fd/*")
+        if os.path.realpath(file) in map(os.path.realpath, descriptors):
+            return True
+        process = parent_of(process)
+    return False
+
+
+def parent_of(process):
+    try:
+        status = Path(f"/proc/{process}/status").read_text()
+    except OSError:
+        return 0
+    return int(status.split("PPid:")[1].split()[0])
 
 
 class LocalImageProvider:

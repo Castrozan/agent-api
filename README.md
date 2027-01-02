@@ -121,8 +121,8 @@ provider the default order is tried, and a site in it returns the browser steps.
 The local model draws on the host the `compute.placement` directive names, as a detached job there like a swarm, unless
 `--host` names another machine. References travel along and the picture comes back. A machine draws one picture at a
 time, waits until its NVIDIA card has room, and tries once more when another program took that room. Work on the card that
-holds `~/.cache/anime-kit/card.lock` takes turns with it. When the host cannot be reached or has not drawn it within 15
-minutes, the next default provider takes over.
+holds `~/.cache/anime-kit/card.lock` takes turns with it, and may draw a picture itself while it does. When the host cannot
+be reached or has not drawn it within 15 minutes, the next default provider takes over.
 
 `image.handwrite` writes words on a blank surface in a picture, such as a chalkboard or a sign, in one of 1,192
 real people's handwriting, because image models draw lettering that looks like a font. It takes the picture, the
